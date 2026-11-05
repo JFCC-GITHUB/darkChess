@@ -4,7 +4,7 @@
 set -euo pipefail
 
 message="${1:-chore: auto-commit agent edits}"
-signature="${AGENT_SIGNATURE:-opencode/claude-haiku-5-5}"
+signature="${AGENT_SIGNATURE:-opencode/gemini-4-argon}"
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
