@@ -4,6 +4,7 @@
 set -euo pipefail
 
 message="${1:-chore: auto-commit agent edits}"
+signature="${AGENT_SIGNATURE:-opencode/claude-haiku-5-5}"
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
@@ -14,5 +15,5 @@ if git diff --cached --quiet; then
   exit 0
 fi
 
-git commit --quiet -m "$message"
+git commit --quiet -m "$message" -m "Signed-off-by: $signature"
 echo "auto-commit: committed $(git rev-parse --short HEAD): $message"
