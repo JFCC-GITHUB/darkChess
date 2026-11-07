@@ -217,3 +217,9 @@ Task: "T014 HUD in src/presentation/hud.ts"
 ## Phase 9: Convergence
 
 - [X] T032 Let the human open a Player vs. Computer match by flipping a face-down piece in `src/main.ts` per US2/AC1, FR-003, and FR-007 (contradicts). `onSquare` returns early when `state.turn === state.aiColor`, and both are `null` before the first flip, so the click never reaches `commit` and the computer never gets a turn.
+
+---
+
+## Phase 10: Convergence
+
+- [ ] T033 Keep the computer reply inside 1.5 seconds, including pacing, in `src/main.ts` per SC-002 (partial). `cpu` waits 400–1000 ms, then allows `chooseAiMove` up to 500 ms, then awaits a capture animation of about 1.2 s before `paint` shows the move.
