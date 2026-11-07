@@ -8,7 +8,7 @@ This repository is a git repo. After you create, modify, or delete any file in t
 2. Run `.opencode/hooks/auto-commit.sh "<type>: <short description>"` from the repository root.
    - Use a Conventional Commits style message that describes the change, e.g. `feat: add board state model` or `docs: amend constitution to v1.0.1`.
    - The script stages all changes (`git add -A`) and commits only if something is staged. It is safe to run when nothing changed.
-   - Every commit gets a `Signed-off-by: opencode/gemini-4-argon` trailer added by the script. Do not remove it or replace it with your own name.
+   - Every commit gets a `Signed-off-by: opencode/grok-4.7` trailer added by the script. Do not remove it or replace it with your own name.
 3. If the script fails, report the error to the user. Do not use `git commit --no-verify` or rewrite history to get around it.
 
 Rules:
