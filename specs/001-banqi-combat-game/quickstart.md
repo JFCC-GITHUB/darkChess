@@ -17,6 +17,8 @@ npm test          # headless engine suite (Vitest) — must pass with 0 failures
 npm run dev       # Vite dev server, open the printed URL
 ```
 
+From the repo root, `./play` or `npm run play` is the standalone command. Typing `play` alone fails because the current directory is not on `PATH`. It runs `npm install` when `node_modules/` is missing, then starts the Vite dev server and prints the URL to open. `npm start` and `npm run dev` only start the server. Keep using `npm test` for the headless suite.
+
 ## Scenario 1 — Engine correctness (headless)
 
 Run `npm test`. Expected:

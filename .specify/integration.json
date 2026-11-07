@@ -2,14 +2,14 @@
   "version": "1.1.0",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "opencode"
+    "grok"
   ],
   "integration_settings": {
-    "opencode": {
+    "grok": {
       "script": "sh",
-      "invoke_separator": "."
+      "invoke_separator": "-"
     }
   },
-  "integration": "opencode",
-  "default_integration": "opencode"
+  "integration": "grok",
+  "default_integration": "grok"
 }

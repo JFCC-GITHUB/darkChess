@@ -1,0 +1,8 @@
+# Project permission rules. Merged at session start; allow does not override a deny.
+# Lets Speckit skills run their repo scripts without a prompt.
+
+[permission]
+allow = [
+  "Bash(.specify/scripts/bash/*)",
+  "Bash(bash .specify/scripts/bash/*)",
+]
