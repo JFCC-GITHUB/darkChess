@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "rev": 51,
+  "savedAt": "2026-11-09T13:47:59.667Z",
+  "id": "project-ntuoaz",
+  "name": "03_chess",
+  "color": "#0a84ff",
+  "viewport": {
+    "x": -335,
+    "y": 19,
+    "zoom": 1
+  },
+  "nodes": [
+    {
+      "id": "term-mw9anne6-6def2b14",
+      "kind": "terminal",
+      "position": {
+        "x": 415,
+        "y": 61
+      },
+      "size": {
+        "width": 729,
+        "height": 474
+      },
+      "title": "Review Banqi timing note and install RTK globally",
+      "titleAuto": true,
+      "color": "#64748b",
+      "group": null,
+      "tags": [],
+      "cwd": ".",
+      "agentId": "grok",
+      "agentSessionId": "94c62d91-26d2-4cd0-a667-7ac381f41529"
+    },
+    {
+      "id": "sticky-mw9b6co8-5b5877fc",
+      "kind": "sticky",
+      "position": {
+        "x": 1232.4207880888875,
+        "y": 231.2362442904827
+      },
+      "size": {
+        "width": 240,
+        "height": 200
+      },
+      "title": "Note",
+      "color": "#ffd60a",
+      "group": null,
+      "text": "- Need to modify the arts\n- Check the funtion \n- Use gdscripts better, restructure."
+    },
+    {
+      "id": "term-mw9bgav6-4f37825a",
+      "kind": "terminal",
+      "position": {
+        "x": 1496.5358257909734,
+        "y": 111.13319921106392
+      },
+      "size": {
+        "width": 640,
+        "height": 440
+      },
+      "title": "Terminal 3",
+      "color": "#ffd60a",
+      "group": null,
+      "tags": [],
+      "cwd": "."
+    }
+  ],
+  "bridges": [
+    {
+      "id": "bridge-sticky-mw9b6co8-5b5877fc-term-mw9anne6-6def2b14",
+      "source": "sticky-mw9b6co8-5b5877fc",
+      "target": "term-mw9anne6-6def2b14"
+    }
+  ],
+  "ropes": []
+}
