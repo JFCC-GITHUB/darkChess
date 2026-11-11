@@ -38,7 +38,7 @@ godot --path game
 
 ### Scenario A — two people
 
-1. Choose pass-and-play.
+1. The window opens on the title list, with one marked row and no board. Move the mark with the Up and Down keys. It does not wrap past either end. Confirm "Two players" with Enter.
 2. Flip a face-down piece. That color is the first player. The turn passes.
 3. Select a face-up piece of the side to move. Legal squares are marked. An unmarked square does nothing.
 4. Capture once. The board shows the result, then a fight. Skip it. The captured piece is in that side's tray.
@@ -47,11 +47,11 @@ godot --path game
 
 ### Scenario B — computer
 
-1. Choose person versus computer, challenging.
+1. From the title list, confirm "Versus computer", then confirm "Challenging". Choosing "Back" first returns to the title list and does not deal pieces.
 2. Flip or move. Within 1.5 s the computer's piece has flipped or moved, and the board kept drawing during the wait.
 3. If the computer captured, the fight starts after the piece has already moved. Skip finishes in under 0.2 s.
 4. Undo once. Both the computer reply and your previous ply are gone.
-5. Start a new match while a fight is on screen. The old fight is gone and all 32 pieces are face-down.
+5. Start a new match while a fight is on screen. The old fight is gone, the title list is back, and no pieces are dealt until a way to play is confirmed again.
 
 ### Scenario C — one language
 
@@ -61,4 +61,4 @@ godot --path game
 
 ## Contracts
 
-Do not re-specify the functions here. Call shapes are [contracts/engine-api.md](./contracts/engine-api.md). Position strings are [research.md](./research.md) Decision 6.
+Do not re-specify the functions here. Call shapes are [contracts/engine-api.md](./contracts/engine-api.md). The title list is [contracts/welcome-screen.md](./contracts/welcome-screen.md). Position strings are [research.md](./research.md) Decision 6.

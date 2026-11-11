@@ -32,4 +32,5 @@
 ## Notes
 
 - Validation iteration 1 passed. The requested script name is recorded only as an assumption that planning may name it. Requirements judge the result by play parity and by a maintainer needing one script.
+- 2026-11-11: Added the title-menu story, FR-009 through FR-011, and SC-006 from the plan request. Re-checked. No clarification markers. The menu is described as what the player sees, not as a widget toolkit.
 - The constitution's 9×10 Xiangqi board is out of scope. This feature carries the Dark Chess game already specified in `specs/001-banqi-combat-game`.

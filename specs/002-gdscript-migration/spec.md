@@ -8,6 +8,8 @@
 
 **Input**: User description: "migrate all function to gdscripts. I think that will be more beautiful"
 
+**Added 2026-11-11**: A welcome screen where the player picks how to play, in the style of an old arcade title menu.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Same match, one place to change it (Priority: P1)
@@ -74,11 +76,30 @@ A capture shows a short fight that matches the kind of capture, then the board s
 
 ---
 
+### User Story 5 - Pick how to play from a title menu (Priority: P1)
+
+The game opens on a title screen, the way an old arcade game does, before any pieces are dealt. A short list shows the ways to play. Exactly one row is marked. The player moves that mark and confirms. The board appears only after that confirmation.
+
+**Why this priority**: Pass-and-play and the computer match both start from this choice. If the board appears first, the player never gets to pick.
+
+**Independent Test**: Open the game, move the mark, confirm two players, and see a face-down board. Return to the title, confirm versus computer at a named strength, and see the computer answer after the first human action.
+
+**Acceptance Scenarios**:
+
+1. **Given** the game has just opened, **When** nothing has been confirmed, **Then** a title and a list are shown, exactly one row is marked, and the board is not shown.
+2. **Given** the title list, **When** the player marks "two players" and confirms, **Then** a pass-and-play match starts with all pieces face-down.
+3. **Given** the title list, **When** the player marks "versus computer" and confirms, **Then** a second list offers the strengths and a way back. Confirming a strength starts that match. Choosing back returns to the title list and does not deal pieces.
+4. **Given** a match in progress or a finished match, **When** the player asks for a new match, **Then** the title list returns, one row is marked, and the previous pieces are gone.
+
+---
+
 ### Edge Cases
 
 - The first click is on an empty square or on a face-up enemy piece before the player has selected their own piece. Nothing about the match changes.
 - A Cannon has no single screen between itself and the target, or the landing square is not the captured piece. The capture is refused.
-- The player starts a new match while a fight is playing or while the computer is choosing. The old match is discarded and the new board is a full face-down set.
+- The player starts a new match while a fight is playing or while the computer is choosing. The old match is discarded and the title list returns. No new pieces are dealt until a way to play is confirmed again.
+- The player moves the mark above the first row or below the last row. The mark stays on that end row.
+- The player confirms "versus computer" and then goes back. No match starts.
 - Undo is requested on the opening position, or when the computer is mid-reply. The board stays as it is until the reply finishes or the request is ignored.
 - Skip is pressed when no fight is playing. The match is unchanged.
 - The same position and the same sequence of choices always produce the same piece placement and the same results. A new match uses a new shuffle.
@@ -88,13 +109,16 @@ A capture shows a short fight that matches the kind of capture, then the board s
 ### Functional Requirements
 
 - **FR-001**: The migrated game MUST offer every player-facing behavior of the current Chinese Dark Chess game: the 4×8 board, the 32-piece set, color from the first flip, orthogonal one-step moves, rank capture, Cannon movement and screen capture, Soldier-takes-General, pass-and-play, play against the computer, fight scenes, skip or fast fights, turn and color display, captured trays, last-move marking, quiet-ply count, victory, draw at 100 quiet plies, resign, undo, and new match.
-- **FR-002**: A maintainer MUST be able to change any of those behaviors in one game script. Rules, the computer opponent, the board, and fight scenes MUST NOT require a second language.
+- **FR-002**: A maintainer MUST be able to change any of those behaviors, including the title menu, in one game script. Rules, the computer opponent, the board, fight scenes, and the title menu MUST NOT require a second language.
 - **FR-003**: Rule decisions MUST stay separate from pictures and sound, and MUST be checkable in an automated run that does not open a window. The same starting arrangement and the same actions MUST always yield the same result.
 - **FR-004**: Illegal actions MUST be refused with the board left unchanged. The match MUST NOT stop or lose pieces because of a bad click.
 - **FR-005**: The board MUST show whose turn it is, which pieces are that side's, where a selected piece may go, and where the last action happened, without a written manual.
 - **FR-006**: Selecting a piece, marking destinations, and playing a non-computer action MUST feel immediate. The picture MUST keep updating while the computer chooses, and the computer's visible reply, including its natural pause, MUST finish within 1.5 seconds.
 - **FR-007**: Every capture MUST show a fight that finishes within 1.5 seconds, or within 0.2 seconds when skipped or when fast fights are on, and then show the updated board.
 - **FR-008**: The previous program MUST be retired once the new game passes the same play checks. Players MUST have one game, not two copies to keep in step.
+- **FR-009**: When the game opens, and whenever the player leaves a match to start another, the system MUST show a title list with exactly one marked row, and MUST NOT show the board until the player confirms a way to play.
+- **FR-010**: The title list MUST offer two players and versus computer. Versus computer MUST open a second list with at least casual and challenging, the middle strength when it exists, and a back choice that does not start a match.
+- **FR-011**: The player MUST be able to move the marked row and confirm it both from the keyboard and from a pointer. Confirming a way to play MUST start that match with a new shuffle.
 
 ### Key Entities
 
@@ -102,6 +126,7 @@ A capture shows a short fight that matches the kind of capture, then the board s
 - **Piece**: One of 32 pieces, with a side, a rank from Soldier through General, a face, and whether it has been captured.
 - **Match**: Mode, computer strength, side to move, colors after the first flip, history for undo, quiet-ply count, and result.
 - **Fight**: The attacker, the defender, the squares involved, and which of the four fight kinds applies.
+- **Title menu**: The list on screen before a match. It is not part of the match. It remembers which row is marked and whether the player is choosing a way to play or a computer strength.
 
 ## Success Criteria *(mandatory)*
 
@@ -112,11 +137,13 @@ A capture shows a short fight that matches the kind of capture, then the board s
 - **SC-003**: Every capture in a sample that covers all four fight kinds shows a distinct fight that ends within 1.5 seconds, or within 0.2 seconds when skipped, and the tray and board match the result.
 - **SC-004**: For each behavior named in FR-001, a maintainer can point to the single game script that implements it. A reviewer comparing the new match with the current match finds no missing player action.
 - **SC-005**: A person who already knows the current game can start a match, flip, move, capture, undo, and read the result with no new instructions. In a five-person check, at least four complete that path on the first try.
+- **SC-006**: A person opening the game for the first time can start two-player or versus-computer from the title list in under 15 seconds with no instructions. In a five-person check, at least four do so on the first try.
 
 ## Assumptions
 
 - The behavior to preserve is the Chinese Dark Chess game already specified for this project, not a 9×10 palace-and-river game. This feature does not add online play, accounts, or new piece types.
-- "More beautiful" means one readable script plus fight scenes that stay as clear as today's, not a new art direction. Existing fight kinds stay the four already defined: ordinary clash, Cannon strike, General strike, and Soldier-takes-General.
+- "More beautiful" means one readable script plus fight scenes that stay as clear as today's. The title screen is the exception the requester added: it behaves like an old arcade menu. The board and the four fights do not take on a new art style. Fight kinds stay ordinary clash, Cannon strike, General strike, and Soldier-takes-General.
+- "Game plan" means the way to play chosen on that title menu: two players on one device, or one player against the computer at a chosen strength. It does not add a second board game, a saved campaign, or accounts.
 - The requester's named script, and the game application that normally runs it, is the only language used for rules, opponent, board, and fights. Planning records that name. This specification accepts the result when play matches and a maintainer does not need a second language.
 - The computer still offers at least the current casual and challenging strengths. A middle strength may remain if it already exists.
 - One person plays locally. The game is not built for many people on one match at the same time.

@@ -77,6 +77,18 @@ Fight kind is `melee`, `artillery`, `royal`, or `giant-slayer`. It is empty on f
 
 The fight playing on screen is not a match field. The picture owns that.
 
+### Title menu
+
+Owned by the picture, not stored in the match and not written by `encode`.
+
+| Field | Rules |
+|-------|--------|
+| list | `title` or `strength`. |
+| index | Integer. On `title`, 0 is two players and 1 is versus computer. On `strength`, 0 casual, 1 standard, 2 challenging, 3 back. |
+| visible | True from launch until a way to play is confirmed, and again when the player asks for a new match or leaves a finished match. |
+
+Moving past either end leaves `index` on that end. Confirm on `title` index 0 calls `new_match` with mode `pvp` and hides the menu. Confirm on `title` index 1 switches `list` to `strength` and sets `index` to 0. Confirm on strength 0–2 calls `new_match` with mode `pvc` and that difficulty. Confirm on back, or Esc on the strength list, returns to `title` without calling `new_match`.
+
 ### Rejection reason
 
 `game-over`, `empty-square`, `already-face-up`, `not-your-piece`, `not-adjacent`, `destination-occupied`, `illegal-capture`, `cannon-needs-one-screen`, `no-target`.

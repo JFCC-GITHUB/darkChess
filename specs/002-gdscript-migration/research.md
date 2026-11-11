@@ -46,6 +46,12 @@
 
 ## Decision 8: What "one script" means in the tree
 
-- **Decision**: Every behavior ships as GDScript. Several `.gd` files are allowed, split by job (rules, board, match, opponent, board view, fights, HUD). No file in `game/` uses another language. The TypeScript sources are deleted in the last slice.
+- **Decision**: Every behavior ships as GDScript. Several `.gd` files are allowed, split by job (rules, board, match, opponent, welcome list, board view, fights, HUD). No file in `game/` uses another language. The TypeScript sources are deleted in the last slice.
 - **Rationale**: The spec says a maintainer must not need a second language. It does not say the whole game is one physical file. Splitting by job keeps the rules file runnable without the view, which Principle II requires.
 - **Alternatives considered**: One giant script would make the headless test import the fight code. Leaving the Vitest files "for reference" leaves a second language in the repo after the feature is done.
+
+## Decision 9: Welcome screen
+
+- **Decision**: The main scene opens on a full-screen title layer drawn by `game/presentation/welcome.gd`. The background is a flat dark fill. The title is the game name, centered. Under it, a vertical list uses Godot's built-in font at a large size. A marker such as `>` sits on exactly one row and blinks. Rows on the first list are "Two players" and "Versus computer". Confirming the second row replaces the list with "Casual", "Standard", "Challenging", and "Back". Up and Down, or W and S, move the marker and stop at the ends. Enter or Space confirms. A pointer click on a row marks it and confirms it. Esc on the strength list goes back. No match exists until confirm. "New match" and the end of a finished match hide the board and show this list again. The layer does not load art files and does not call `new_match` until confirm.
+- **Rationale**: The requester asked for an old-school title where you pick how to play before the game starts. A marked row, a blink, and a confirm key are the whole arcade pattern. A built-in font keeps the screen free of a font or sprite pack, which the board and fights also avoid. Keeping the list out of `game/engine/` leaves the headless rules run unchanged.
+- **Alternatives considered**: Buttons scattered on the board, which is what the current browser game does, skip the title the requester asked for. A second Godot scene file adds a load step for two labels. A pixel-font download adds an asset the rest of the game does not use. Putting the menu index inside the match dictionary would write presentation state into the rules.
