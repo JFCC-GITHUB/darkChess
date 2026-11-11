@@ -114,7 +114,7 @@ The game opens on a title screen, the way an old arcade game does, before any pi
 - **FR-004**: Illegal actions MUST be refused with the board left unchanged. The match MUST NOT stop or lose pieces because of a bad click.
 - **FR-005**: The board MUST show whose turn it is, which pieces are that side's, where a selected piece may go, and where the last action happened, without a written manual.
 - **FR-006**: Selecting a piece, marking destinations, and playing a non-computer action MUST feel immediate. The picture MUST keep updating while the computer chooses, and the computer's visible reply, including its natural pause, MUST finish within 1.5 seconds.
-- **FR-007**: Every capture MUST show a fight that finishes within 1.5 seconds, or within 0.2 seconds when skipped or when fast fights are on, and then show the updated board.
+- **FR-007**: Every capture MUST show the updated board as soon as the capture is accepted, then play a fight that finishes within 1.5 seconds, or within 0.2 seconds when skipped or when fast fights are on. The fight MUST NOT delay that board update.
 - **FR-008**: The previous program MUST be retired once the new game passes the same play checks. Players MUST have one game, not two copies to keep in step.
 - **FR-009**: When the game opens, and whenever the player leaves a match to start another, the system MUST show a title list with exactly one marked row, and MUST NOT show the board until the player confirms a way to play.
 - **FR-010**: The title list MUST offer two players and versus computer. Versus computer MUST open a second list with at least casual and challenging, the middle strength when it exists, and a back choice that does not start a match.

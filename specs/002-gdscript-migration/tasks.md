@@ -112,7 +112,7 @@ Godot project in `game/` at the repository root: `game/engine/`, `game/presentat
 
 ### Implementation for User Story 3
 
-- [ ] T019 [P] [US3] Implement `choose_ai_move` in `game/engine/ai.gd` per `specs/002-gdscript-migration/contracts/engine-api.md` so `game/tests/ai_test.gd` passes. No sleep and no scene tree. Fixed move order.
+- [ ] T019 [US3] Implement `choose_ai_move` in `game/engine/ai.gd` per `specs/002-gdscript-migration/contracts/engine-api.md` so `game/tests/ai_test.gd` passes. No sleep and no scene tree. Fixed move order.
 - [ ] T020 [US3] After a human ply in a `pvc` match, wait 0.4–1.0 s on a scene timer in `game/presentation/main.gd`, run `choose_ai_move` on `WorkerThreadPool` with a 500 ms budget, apply the move, and redraw before any fight. Ignore piece input while the worker has not returned. Undo twice when `history` has at least two plies and it is the human's turn. Drop a late worker result if New match already returned to the title list
 
 **Checkpoint**: A full person-versus-computer match meets the 1.5 second reply clock. Headless AI tests pass.

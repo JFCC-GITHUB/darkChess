@@ -34,7 +34,7 @@ Rebuild the current Chinese Dark Chess match so rules, the computer opponent, th
 
 | Principle | Status | Notes |
 |-----------|--------|-------|
-| I. Deterministic, authentic rules engine | PASS (scoped) | Same Banqi rules as the approved 001 spec. Xiangqi 9×10 is out of scope; see Complexity Tracking. |
+| I. Deterministic, authentic rules engine | PASS | Constitution 2.0.0 requires Banqi. Same rules as the approved 001 spec. |
 | II. Decoupled engine and presentation | PASS | `game/engine/` extends `RefCounted` only. The welcome list and the board both live in `game/presentation/`. The menu never calls the rules until the player confirms a way to play. |
 | III. Test-first engine verification | PASS | Headless runner covers ranks, cannon screen, first-flip color, undo, draw at 100 quiet plies, and resignation before presentation work. |
 | IV. Responsive, readable experience | PASS | The title list marks one row and moves it on the next key or tap. Search runs off the picture thread with a hard stop. Red and Black stay distinct. Fights are skippable. |
@@ -97,9 +97,4 @@ dist/
 
 ## Complexity Tracking
 
-> Constitution Check deviations that require justification
-
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| Principle I names Xiangqi (9×10, palace, river, check). This plan ports Banqi (4×8, hidden pieces). | `specs/002-gdscript-migration/spec.md` preserves the already accepted Banqi game. The constitution was written before that variant was chosen. | Building 9×10 Xiangqi would drop the match the requester asked to move. The principle's demand — authentic rules, same seed, same moves, same result — is met by the Banqi module and its headless tests. |
-| Technical standard asks for Xiangqi FEN. This plan keeps the 001 Banqi string. | FEN cannot store a 4×8 board or face-down pieces. Tests and undo already use `<pieces> <hidden-mask> <turn>`. | Inventing a second notation would break round-trip checks against the current game. |
+Constitution 2.0.0 names Banqi and the `<pieces> <hidden-mask> <turn>` string. This plan has no remaining constitution deviation.
