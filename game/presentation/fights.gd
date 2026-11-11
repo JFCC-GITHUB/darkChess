@@ -106,43 +106,46 @@ func _draw_glyph() -> void:
 	draw_string(font, baseline, _glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _ink)
 
 func _draw_melee() -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	var slash_u := clampf(_t / 0.45, 0.0, 1.0)
 	var slash_fade := 1.0 - clampf((_t - 0.35) / 0.4, 0.0, 1.0)
 	if slash_fade > 0.0:
 		var tip := _from.lerp(_to, slash_u)
-		draw_line(_from, tip, Color(1, 1, 1, slash_fade), 3.0, true)
+		draw_line(_from, tip, Color(Theme.INK, slash_fade), 3.0, true)
 	var burst_u := clampf((_t - 0.4) / 0.6, 0.0, 1.0)
 	if burst_u > 0.0 and burst_u < 1.0:
 		var alpha := 1.0 - burst_u
-		draw_arc(_to, lerpf(6.0, 36.0, burst_u), 0.0, TAU, 24, Color(_ink.r, _ink.g, _ink.b, alpha), 2.5, true)
-		draw_circle(_to, lerpf(4.0, 10.0, burst_u), Color(1, 1, 1, alpha * 0.85))
+		draw_arc(_to, lerpf(6.0, 36.0, burst_u), 0.0, TAU, 24, Color(Theme.RED, alpha), 2.5, true)
+		draw_circle(_to, lerpf(4.0, 10.0, burst_u), Color(Theme.RED, alpha * 0.85))
 
 func _draw_artillery() -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	var flight := clampf(_t / 0.62, 0.0, 1.0)
 	if flight < 1.0:
 		var shot := _arc_point(_from, _to, flight)
-		draw_circle(shot, 5.0, _ink)
-		draw_circle(shot, 2.0, Color.WHITE)
+		draw_circle(shot, 5.0, Theme.HIDDEN)
 	var ring_u := clampf((_t - 0.62) / 0.38, 0.0, 1.0)
 	if ring_u > 0.0 and ring_u < 1.0:
 		var alpha := 1.0 - ring_u
-		draw_arc(_to, lerpf(8.0, 48.0, ring_u), 0.0, TAU, 32, Color(0.9, 0.55, 0.2, alpha), 3.0, true)
+		draw_arc(_to, lerpf(8.0, 48.0, ring_u), 0.0, TAU, 32, Color(Theme.RED, alpha), 3.0, true)
 
 func _draw_royal() -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	var u := _smooth(_t)
 	if u >= 1.0:
 		return
 	var alpha := 1.0 - u
-	var gold := Color(0.93, 0.76, 0.28, alpha)
-	draw_arc(_to, lerpf(10.0, 64.0, u), 0.0, TAU, 40, gold, 3.5, true)
-	draw_arc(_to, lerpf(4.0, 28.0, u), 0.0, TAU, 28, Color(1, 0.95, 0.7, alpha * 0.7), 1.5, true)
+	var red := Color(Theme.RED, alpha)
+	draw_arc(_to, lerpf(10.0, 64.0, u), 0.0, TAU, 40, red, 3.5, true)
+	draw_arc(_to, lerpf(4.0, 28.0, u), 0.0, TAU, 28, Color(Theme.RED, alpha * 0.7), 1.5, true)
 
 func _draw_giant() -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	var u := clampf(_t / 0.7, 0.0, 1.0)
 	if u <= 0.0 or u >= 1.0:
 		return
 	var alpha := sin(u * PI)
-	draw_circle(_to, lerpf(8.0, 56.0, u), Color(1, 1, 1, alpha * 0.9))
+	draw_circle(_to, lerpf(8.0, 56.0, u), Color(Theme.HIDDEN, alpha * 0.9))
 
 func _arc_point(a: Vector2, b: Vector2, u: float) -> Vector2:
 	var span := b - a

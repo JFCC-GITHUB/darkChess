@@ -28,18 +28,8 @@ const _BLACK_GLYPH := {
 	"soldier": "卒",
 }
 
-const _WOOD_LIGHT := Color(0.78, 0.62, 0.40)
-const _WOOD_DARK := Color(0.55, 0.38, 0.22)
-const _LAST := Color(0.86, 0.68, 0.22, 0.55)
-const _SELECTED := Color(1.0, 0.90, 0.48, 0.72)
-const _SLIDE := Color(0.25, 0.62, 0.28, 0.55)
-const _CAPTURE := Color(0.75, 0.16, 0.14, 0.58)
-const _INK_RED := Color(0.70, 0.10, 0.08)
-const _INK_BLACK := Color(0.10, 0.08, 0.07)
-const _INK_HIDDEN := Color(0.22, 0.14, 0.08)
-const _PLATE := Color(0.93, 0.86, 0.70, 0.92)
-const _PLATE_EDGE := Color(0.28, 0.18, 0.10, 0.65)
-const _GRID := Color(0.28, 0.16, 0.08, 0.40)
+const _FRAME_PX := 6.0
+const _GRID_PX := 2.0
 
 var _board: Array = []
 var _marks: Array = []
@@ -101,9 +91,15 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	var cell := _cell_size()
 	if cell.x <= 0.0 or cell.y <= 0.0:
 		return
+	draw_rect(Rect2(Vector2.ZERO, size), Theme.PAGE)
+	for index in SQUARES:
+		draw_rect(Rect2(_origin(index, cell), cell), Theme.CREAM)
+	_draw_frame(cell)
+	_draw_grid(cell)
 	var last_set := {}
 	for entry in _last:
 		if entry is int and entry >= 0 and entry < SQUARES:
@@ -116,64 +112,121 @@ func _draw() -> void:
 				mark_at[to] = str(entry.get("kind", ""))
 	for index in SQUARES:
 		var origin := _origin(index, cell)
-		var rect := Rect2(origin, cell)
-		var row := index / COLS
-		var col := index % COLS
-		var wood := _WOOD_LIGHT if (row + col) % 2 == 0 else _WOOD_DARK
-		draw_rect(rect, wood)
 		if last_set.has(index):
-			draw_rect(rect, _LAST)
+			_draw_corner_ticks(origin, cell)
 		if index == _selected:
-			draw_rect(rect, _SELECTED)
+			_draw_mark_rim(origin, cell, Theme.MARK_SELECTED)
 		if mark_at.has(index):
 			var kind: String = mark_at[index]
-			var tint := _CAPTURE if kind == "capture" else _SLIDE
-			var inset := Vector2(cell.x, cell.y) * 0.18
-			draw_rect(Rect2(origin + inset, cell - inset * 2.0), tint)
-		_draw_piece(index, rect)
-	_draw_grid(cell)
+			var rim := Theme.MARK_CAPTURE if kind == "capture" else Theme.MARK_SLIDE
+			_draw_mark_rim(origin, cell, rim)
+	for index in SQUARES:
+		_draw_piece(index, Rect2(_origin(index, cell), cell))
+
+
+func _draw_frame(cell: Vector2) -> void:
+	const Theme = preload("res://presentation/theme.gd")
+	var grid := Vector2(cell.x * float(COLS), cell.y * float(ROWS))
+	var t := _FRAME_PX
+	if grid.x <= t * 2.0 or grid.y <= t * 2.0:
+		draw_rect(Rect2(Vector2.ZERO, grid), Theme.FRAME)
+		return
+	draw_rect(Rect2(0.0, 0.0, grid.x, t), Theme.FRAME)
+	draw_rect(Rect2(0.0, grid.y - t, grid.x, t), Theme.FRAME)
+	draw_rect(Rect2(0.0, 0.0, t, grid.y), Theme.FRAME)
+	draw_rect(Rect2(grid.x - t, 0.0, t, grid.y), Theme.FRAME)
 
 
 func _draw_grid(cell: Vector2) -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	var width := cell.x * float(COLS)
 	var height := cell.y * float(ROWS)
 	for col in COLS + 1:
 		var x := cell.x * float(col)
-		draw_line(Vector2(x, 0.0), Vector2(x, height), _GRID, 1.0)
+		draw_line(Vector2(x, 0.0), Vector2(x, height), Theme.INK, _GRID_PX, true)
 	for row in ROWS + 1:
 		var y := cell.y * float(row)
-		draw_line(Vector2(0.0, y), Vector2(width, y), _GRID, 1.0)
+		draw_line(Vector2(0.0, y), Vector2(width, y), Theme.INK, _GRID_PX, true)
+
+
+func _draw_mark_rim(origin: Vector2, cell: Vector2, color: Color) -> void:
+	var reach := minf(cell.x, cell.y)
+	var width := maxf(2.5, reach * 0.04)
+	var radius := reach * 0.5 - _FRAME_PX - width * 0.5
+	if radius < width:
+		return
+	draw_arc(origin + cell * 0.5, radius, 0.0, TAU, 48, color, width, true)
+
+
+func _draw_corner_ticks(origin: Vector2, cell: Vector2) -> void:
+	const Theme = preload("res://presentation/theme.gd")
+	var reach := minf(cell.x, cell.y)
+	if reach < 12.0:
+		return
+	var pad := maxf(_FRAME_PX, reach * 0.08)
+	var tick := reach * 0.16
+	if pad + tick > reach * 0.45:
+		tick = reach * 0.45 - pad
+	if tick <= 1.0:
+		return
+	var width := maxf(2.0, reach * 0.035)
+	var color := Theme.MARK_SELECTED
+	var tl := origin + Vector2(pad, pad)
+	var tr := origin + Vector2(cell.x - pad, pad)
+	var bl := origin + Vector2(pad, cell.y - pad)
+	var br := origin + Vector2(cell.x - pad, cell.y - pad)
+	draw_line(tl, tl + Vector2(tick, 0.0), color, width, true)
+	draw_line(tl, tl + Vector2(0.0, tick), color, width, true)
+	draw_line(tr, tr + Vector2(-tick, 0.0), color, width, true)
+	draw_line(tr, tr + Vector2(0.0, tick), color, width, true)
+	draw_line(bl, bl + Vector2(tick, 0.0), color, width, true)
+	draw_line(bl, bl + Vector2(0.0, -tick), color, width, true)
+	draw_line(br, br + Vector2(-tick, 0.0), color, width, true)
+	draw_line(br, br + Vector2(0.0, -tick), color, width, true)
 
 
 func _draw_piece(index: int, rect: Rect2) -> void:
+	const Theme = preload("res://presentation/theme.gd")
 	if index >= _board.size():
 		return
 	var piece: Variant = _board[index]
 	if piece == null or not (piece is Dictionary):
 		return
 	var face_up: bool = bool(piece.get("face_up", false))
-	var glyph := "暗"
-	var ink := _INK_HIDDEN
+	var reach := minf(rect.size.x, rect.size.y)
+	var radius := reach * 0.32
+	if radius <= 1.0:
+		return
+	var center := rect.get_center()
+	draw_circle(center + rect.size * 0.06, radius, Theme.SHADOW)
+	var body := Theme.HIDDEN
+	var cap := Theme.HIDDEN_CAP
+	var rim := Theme.HIDDEN_RIM
+	var glyph := ""
+	var ink := Theme.BLACK
 	if face_up:
+		body = Theme.FACE
+		cap = Theme.FACE.lerp(Color.WHITE, 0.62)
 		var type_name := str(piece.get("type", ""))
-		var color_name := str(piece.get("color", ""))
-		if color_name == "red":
+		if str(piece.get("color", "")) == "red":
+			rim = Theme.RED
+			ink = Theme.RED
 			glyph = str(_RED_GLYPH.get(type_name, ""))
-			ink = _INK_RED
 		else:
+			rim = Theme.BLACK
+			ink = Theme.BLACK
 			glyph = str(_BLACK_GLYPH.get(type_name, ""))
-			ink = _INK_BLACK
-		if glyph.is_empty():
-			return
+	draw_circle(center, radius, body)
+	draw_circle(center + Vector2(0.0, -radius * 0.20), radius * 0.62, cap)
+	draw_arc(center, radius, 0.0, TAU, 40, rim, maxf(2.0, radius * 0.10), true)
+	if not face_up or glyph.is_empty():
+		return
 	var font := _font()
 	if font == null:
 		return
-	var font_size := int(minf(rect.size.x, rect.size.y) * 0.52)
+	var font_size := int(reach * 0.40)
 	if font_size < 8:
 		return
-	var radius := minf(rect.size.x, rect.size.y) * 0.36
-	draw_circle(rect.get_center(), radius, _PLATE)
-	draw_arc(rect.get_center(), radius, 0.0, TAU, 32, _PLATE_EDGE, 1.5, true)
 	var ascent := font.get_ascent(font_size)
 	var text_h := ascent + font.get_descent(font_size)
 	var baseline := rect.position.y + (rect.size.y - text_h) * 0.5 + ascent

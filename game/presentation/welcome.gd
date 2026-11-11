@@ -4,6 +4,7 @@ extends Control
 signal confirmed_pvp
 signal confirmed_pvc(difficulty: String)
 
+const Colors = preload("res://presentation/theme.gd")
 const _TITLE_ROWS: PackedStringArray = ["Two players", "Versus computer"]
 const _STRENGTH_ROWS: PackedStringArray = ["Casual", "Standard", "Challenging", "Back"]
 const _DIFFICULTIES: PackedStringArray = ["casual", "standard", "challenging"]
@@ -79,7 +80,7 @@ func _anchor_fill(node: Control) -> void:
 
 func _build() -> void:
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.04, 0.05, 0.06)
+	backdrop.color = Colors.CREAM
 	_anchor_fill(backdrop)
 	add_child(backdrop)
 
@@ -97,7 +98,7 @@ func _build() -> void:
 	title.text = "暗棋"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 72)
-	title.add_theme_color_override("font_color", Color(0.93, 0.86, 0.55))
+	title.add_theme_color_override("font_color", Colors.RED)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
 
@@ -132,12 +133,12 @@ func _show_list() -> void:
 		marker.custom_minimum_size = Vector2(36, 0)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		marker.add_theme_font_size_override("font_size", 36)
-		marker.add_theme_color_override("font_color", Color(0.95, 0.78, 0.28))
+		marker.add_theme_color_override("font_color", Colors.RED)
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var caption := Label.new()
 		caption.text = name
 		caption.add_theme_font_size_override("font_size", 36)
-		caption.add_theme_color_override("font_color", Color(0.9, 0.9, 0.86))
+		caption.add_theme_color_override("font_color", Colors.INK)
 		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(marker)
 		row.add_child(caption)
