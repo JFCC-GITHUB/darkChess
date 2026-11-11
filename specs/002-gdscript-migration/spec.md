@@ -14,17 +14,17 @@
 
 ### User Story 1 - Same match, one place to change it (Priority: P1)
 
-A player starts a Chinese Dark Chess match and plays it exactly as they can today: flip a hidden piece, move, capture, undo, resign, or start again. A maintainer who wants to change a rule, the computer opponent, the board, or a fight scene edits that behavior in one game script and sees the change in the same match, without opening a second language.
+A player starts a Chinese Dark Chess match and plays it exactly as they can today: flip a hidden piece, move, capture, undo, resign, or start again. A maintainer who wants to change a rule, the computer opponent, the board, or a fight scene edits that behavior in GDScript, in the file for that job, and sees the change in the same match, without opening a second language.
 
 **Why this priority**: The requester wants the whole game in one script because that is easier to read and nicer to change. The player must not lose the match they already have.
 
-**Independent Test**: Play a full local match from the opening flip through victory, defeat, or draw, using only the new game. Then change one published rule (for example, which ranks a Soldier may capture) in the single game script and confirm the board enforces the new rule on the next match.
+**Independent Test**: Play a full local match from the opening flip through victory, defeat, or draw, using only the new game. Then change one published rule (for example, which ranks a Soldier may capture) in the GDScript file for that rule and confirm the board enforces the new rule on the next match.
 
 **Acceptance Scenarios**:
 
 1. **Given** a new match, **When** the first player flips a face-down piece, **Then** that piece's color becomes their color, the other side receives the opposite color, and every later action follows the same Dark Chess rules as the current game.
 2. **Given** a face-up piece of the side to move, **When** the player selects it, **Then** empty steps and legal captures are marked, illegal destinations are refused, and the board does not change.
-3. **Given** the rules, opponent, board, and fight scenes of a finished match, **When** a maintainer looks up any one of those behaviors, **Then** they find it in the single game script and do not need a second language to change it.
+3. **Given** the rules, opponent, board, and fight scenes of a finished match, **When** a maintainer looks up any one of those behaviors, **Then** they find it in the GDScript file for that job and do not need a second language to change it.
 
 ---
 
@@ -109,11 +109,11 @@ The game opens on a title screen, the way an old arcade game does, before any pi
 ### Functional Requirements
 
 - **FR-001**: The migrated game MUST offer every player-facing behavior of the current Chinese Dark Chess game: the 4×8 board, the 32-piece set, color from the first flip, orthogonal one-step moves, rank capture, Cannon movement and screen capture, Soldier-takes-General, pass-and-play, play against the computer, fight scenes, skip or fast fights, turn and color display, captured trays, last-move marking, quiet-ply count, victory, draw at 100 quiet plies, resign, undo, and new match.
-- **FR-002**: A maintainer MUST be able to change any of those behaviors, including the title menu, in one game script. Rules, the computer opponent, the board, fight scenes, and the title menu MUST NOT require a second language.
+- **FR-002**: A maintainer MUST be able to change any of those behaviors, including the title menu, in GDScript only, split by job across `game/engine/` and `game/presentation/`. Rules, the computer opponent, the board, fight scenes, and the title menu MUST NOT require a second language.
 - **FR-003**: Rule decisions MUST stay separate from pictures and sound, and MUST be checkable in an automated run that does not open a window. The same starting arrangement and the same actions MUST always yield the same result.
 - **FR-004**: Illegal actions MUST be refused with the board left unchanged. The match MUST NOT stop or lose pieces because of a bad click.
 - **FR-005**: The board MUST show whose turn it is, which pieces are that side's, where a selected piece may go, and where the last action happened, without a written manual.
-- **FR-006**: Selecting a piece, marking destinations, and playing a non-computer action MUST feel immediate. The picture MUST keep updating while the computer chooses, and the computer's visible reply, including its natural pause, MUST finish within 1.5 seconds.
+- **FR-006**: Selecting a piece, marking destinations, and playing a non-computer action MUST show the result on the next frame, within 16 ms, and MUST NOT block the picture thread. The picture MUST keep updating while the computer chooses, and the computer's visible reply, including its natural pause, MUST finish within 1.5 seconds.
 - **FR-007**: Every capture MUST show the updated board as soon as the capture is accepted, then play a fight that finishes within 1.5 seconds, or within 0.2 seconds when skipped or when fast fights are on. The fight MUST NOT delay that board update.
 - **FR-008**: The previous program MUST be retired once the new game passes the same play checks. Players MUST have one game, not two copies to keep in step.
 - **FR-009**: When the game opens, and whenever the player leaves a match to start another, the system MUST show a title list with exactly one marked row, and MUST NOT show the board until the player confirms a way to play.
@@ -135,7 +135,7 @@ The game opens on a title screen, the way an old arcade game does, before any pi
 - **SC-001**: Two people can finish a pass-and-play match from the first flip to an announced victory or draw, and every accepted action matches the current Dark Chess rules. Across a scripted set of illegal clicks, none of them change the board.
 - **SC-002**: In a person-versus-computer match, the computer's visible reply arrives within 1.5 seconds of the person's action on every turn of a full match, and the person can still see the board update during that wait.
 - **SC-003**: Every capture in a sample that covers all four fight kinds shows a distinct fight that ends within 1.5 seconds, or within 0.2 seconds when skipped, and the tray and board match the result.
-- **SC-004**: For each behavior named in FR-001, a maintainer can point to the single game script that implements it. A reviewer comparing the new match with the current match finds no missing player action.
+- **SC-004**: For each behavior named in FR-001, a maintainer can point to the GDScript file that implements it. A reviewer comparing the new match with the current match finds no missing player action.
 - **SC-005**: A person who already knows the current game can start a match, flip, move, capture, undo, and read the result with no new instructions. In a five-person check, at least four complete that path on the first try.
 - **SC-006**: A person opening the game for the first time can start two-player or versus-computer from the title list in under 15 seconds with no instructions. In a five-person check, at least four do so on the first try.
 

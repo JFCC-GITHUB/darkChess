@@ -73,13 +73,13 @@ Godot project in `game/` at the repository root: `game/engine/`, `game/presentat
 
 **Goal**: Two people play a full pass-and-play match on the board: flip, move, capture, one-ply undo, resign, and a visible result.
 
-**Independent Test**: Start a `pvp` match, play from the first flip to an announced victory or draw, and confirm an illegal click does not change the board (quickstart.md Scenario A, steps 2–6). Until US5 lands, `game/presentation/main.gd` may start that `pvp` match directly so this story is testable without the title list.
+**Independent Test**: Start a `pvp` match, play from the first flip to an announced victory or draw, and confirm an illegal click does not change the board (quickstart.md Scenario A, steps 2–6). T015 may start a `pvp` match directly so the board can be tested before the title list exists. That shortcut is only inside T015. The player-facing stop is T017, where the board stays hidden until the title list is confirmed.
 
 ### Implementation for User Story 2
 
 - [ ] T013 [P] [US2] Draw the 4×8 board, face-down backs, face-up pieces, Red distinct from Black, legal-destination marks, and last-move marks in `game/presentation/board_view.gd`. Read match dictionaries only. Do not change rules.
-- [ ] T014 [P] [US2] Draw turn, both colors, both captured trays, the quiet-ply count, Undo, Resign, and New match in `game/presentation/hud.gd`
-- [ ] T015 [US2] Wire pointer and touch input in `game/presentation/main.gd`: tap a face-down piece to flip; tap an own face-up piece to mark `legal_moves`; tap a marked square to `apply_move`; tap elsewhere to clear the selection; ignore illegal targets. Undo calls `undo` once in `pvp`. Resign calls `resign` for the human color. Show win or draw from `result()`
+- [ ] T014 [P] [US2] Draw turn, both colors, both captured trays, the quiet-ply count, Undo, Resign, and New match in `game/presentation/hud.gd`. Add a "Fast/Skip Fight Animations" checkbox. Turning it on ends the fight that is playing and makes later fights use the short path.
+- [ ] T015 [US2] Wire pointer and touch input in `game/presentation/main.gd`: tap a face-down piece to flip; tap an own face-up piece to mark `legal_moves`; tap a marked square to `apply_move`; tap elsewhere to clear the selection; ignore illegal targets. Undo calls `undo` once in `pvp`. Resign calls `resign` for the human color. Show win or draw from `result()`. Selecting a piece, marking destinations, and playing a human move MUST show on the next frame, within 16 ms, and MUST NOT block the picture thread.
 
 **Checkpoint**: Two people can finish a pass-and-play match. The headless suite still exits 0.
 
@@ -127,8 +127,8 @@ Godot project in `game/` at the repository root: `game/engine/`, `game/presentat
 
 ### Implementation for User Story 4
 
-- [ ] T021 [P] [US4] Draw four procedural fights with no imported art in `game/presentation/fights.gd`: `melee`, `artillery`, `royal`, and `giant-slayer`. Default length 1.2 s. Skip or fast fights jumps to the end state in under 0.2 s.
-- [ ] T022 [US4] From `game/presentation/main.gd`, start the fight named on the move record only after the board shows the resulting position. Flip and slide play no fight. A finished fight leaves the captured piece in that side's tray. Skip during a fight ends it and does not change the match
+- [ ] T021 [P] [US4] Draw four procedural fights with no imported art in `game/presentation/fights.gd`: `melee`, `artillery`, `royal`, and `giant-slayer`. Default length 1.2 s. When the "Fast/Skip Fight Animations" checkbox is on, or when it is turned on during a fight, the fight reaches its end state in under 0.2 s.
+- [ ] T022 [US4] From `game/presentation/main.gd`, start the fight named on the move record only after the board shows the resulting position. Flip and slide play no fight. A finished fight leaves the captured piece in that side's tray. When the "Fast/Skip Fight Animations" checkbox is on, or when it is turned on during a fight, the fight reaches its end state in under 0.2 seconds and the match does not change.
 
 **Checkpoint**: All four fight kinds are visible and skippable. The reply clock still excludes the fight.
 
