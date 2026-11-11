@@ -1,8 +1,5 @@
 #!/bin/sh
-# Standalone launcher: install deps when missing, then start the Vite dev server.
+# Open the Banqi window.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
-if [[ ! -d node_modules ]]; then
-  npm install
-fi
-exec npm start
+exec godot --path game

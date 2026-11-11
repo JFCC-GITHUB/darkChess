@@ -1,0 +1,274 @@
+extends Control
+
+const Match = preload("res://engine/match.gd")
+const Ai = preload("res://engine/ai.gd")
+const BoardViewScript = preload("res://presentation/board_view.gd")
+const HudScript = preload("res://presentation/hud.gd")
+const WelcomeScript = preload("res://presentation/welcome.gd")
+const FightScript = preload("res://presentation/fights.gd")
+
+const RED := {
+	"general": "帥", "advisor": "仕", "elephant": "相", "chariot": "俥",
+	"horse": "傌", "cannon": "炮", "soldier": "兵",
+}
+const BLACK := {
+	"general": "將", "advisor": "士", "elephant": "象", "chariot": "車",
+	"horse": "馬", "cannon": "包", "soldier": "卒",
+}
+
+var state: Dictionary = {}
+var selected := -1
+var last: Array = []
+var worker_id := -1
+var worker_box: Dictionary = {}
+var stale_workers: Array[int] = []
+var match_gen := 0
+var waiting_ai := false
+var suppress_fight_end := false
+var ai_timer: Timer
+
+var welcome: Control
+var board: Control
+var hud: Control
+var fights: Control
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	welcome = WelcomeScript.new()
+	board = BoardViewScript.new()
+	hud = HudScript.new()
+	fights = FightScript.new()
+	ai_timer = Timer.new()
+	ai_timer.one_shot = true
+	for node in [board, hud, fights, welcome, ai_timer]:
+		add_child(node)
+	board.set_anchors_preset(Control.PRESET_FULL_RECT)
+	board.offset_bottom = -200
+	hud.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hud.offset_top = -200
+	fights.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	welcome.set_anchors_preset(Control.PRESET_FULL_RECT)
+	board.square_pressed.connect(_on_square)
+	hud.undo_pressed.connect(_on_undo)
+	hud.resign_pressed.connect(_on_resign)
+	hud.new_match_pressed.connect(_on_new_match)
+	hud.skip_toggled.connect(_on_skip)
+	welcome.confirmed_pvp.connect(_start_pvp)
+	welcome.confirmed_pvc.connect(_start_pvc)
+	fights.finished.connect(_on_fight_finished)
+	ai_timer.timeout.connect(_start_worker)
+	welcome.open_title()
+	board.set_board_visible(false)
+	hud.set_hud_visible(false)
+
+func _process(_delta: float) -> void:
+	var i := 0
+	while i < stale_workers.size():
+		if WorkerThreadPool.is_task_completed(stale_workers[i]):
+			WorkerThreadPool.wait_for_task_completion(stale_workers[i])
+			stale_workers.remove_at(i)
+		else:
+			i += 1
+	if worker_id < 0 or not WorkerThreadPool.is_task_completed(worker_id):
+		return
+	var gen := int(worker_box.get("gen", -1))
+	var move = worker_box.get("move", {})
+	WorkerThreadPool.wait_for_task_completion(worker_id)
+	worker_id = -1
+	waiting_ai = false
+	if gen != match_gen or welcome.is_open() or state.is_empty():
+		return
+	if typeof(move) != TYPE_DICTIONARY or move.is_empty():
+		_paint()
+		return
+	_commit(move, true)
+
+func _on_square(index: int) -> void:
+	if welcome.is_open() or _busy() or state.is_empty() or state["status"] != "in_progress":
+		return
+	if state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] == state["ai_color"]:
+		return
+	var piece = state["board"][index]
+	if piece != null and not piece["face_up"]:
+		_commit({"kind": "flip", "square": index}, false)
+		return
+	if selected < 0:
+		if piece != null and piece["face_up"] and piece["color"] == state["turn"]:
+			selected = index
+			_paint()
+		return
+	var chosen: Dictionary = {}
+	for move in Match.legal_moves(state):
+		if str(move["kind"]) != "flip" and int(move["from"]) == selected and int(move["to"]) == index:
+			chosen = move
+			break
+	if not chosen.is_empty():
+		_commit(chosen, false)
+	else:
+		selected = -1
+		_paint()
+
+func _commit(move: Dictionary, from_ai: bool) -> void:
+	if state.is_empty():
+		return
+	var applied: Dictionary = Match.apply_move(state, move)
+	if not applied["ok"]:
+		return
+	state = applied["state"]
+	selected = -1
+	last = [int(move["square"])] if move["kind"] == "flip" else [int(move["from"]), int(move["to"])]
+	_paint()
+	var fight := str(applied["record"].get("fight", ""))
+	if fight != "" and applied["record"]["captured"] != null:
+		_play_fight(applied["record"], move)
+	elif not from_ai:
+		_maybe_ai()
+	else:
+		_paint()
+
+func _play_fight(record: Dictionary, move: Dictionary) -> void:
+	var captured: Dictionary = record["captured"]
+	var glyph: String = RED[captured["type"]] if captured["color"] == "red" else BLACK[captured["type"]]
+	var ink := Color("9d1c1c") if captured["color"] == "red" else Color("1a1a1a")
+	var to_sq := int(move["to"])
+	var from_sq := int(move["from"])
+	var tray := Vector2(36, 28 if captured["color"] == "red" else 72)
+	fights.play(
+		str(record["fight"]),
+		board.square_center(from_sq),
+		board.square_center(to_sq),
+		tray,
+		glyph,
+		ink,
+		hud.skip_fights,
+	)
+
+func _on_fight_finished() -> void:
+	if suppress_fight_end:
+		return
+	_maybe_ai()
+
+func _maybe_ai() -> void:
+	if state.is_empty() or welcome.is_open():
+		return
+	if state["mode"] != "pvc" or state["status"] != "in_progress":
+		return
+	if str(state["turn"]) == "" or state["turn"] != state["ai_color"]:
+		return
+	if fights.playing or waiting_ai:
+		return
+	waiting_ai = true
+	ai_timer.wait_time = randf_range(0.4, 1.0)
+	ai_timer.start()
+
+func _start_worker() -> void:
+	if state.is_empty() or welcome.is_open() or state["status"] != "in_progress":
+		waiting_ai = false
+		return
+	var snapshot: Dictionary = state.duplicate(true)
+	var box := {"gen": match_gen, "move": {}}
+	worker_box = box
+	worker_id = WorkerThreadPool.add_task(func() -> void:
+		box["move"] = Ai.choose_ai_move(snapshot, 500)
+	)
+
+func _on_undo() -> void:
+	if _busy() or state.is_empty():
+		return
+	var twice: bool = state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] != state["ai_color"] and state["history"].size() >= 2
+	var next = Match.undo(state)
+	if next == null:
+		return
+	if twice:
+		var second = Match.undo(next)
+		if second != null:
+			next = second
+	state = next
+	selected = -1
+	_paint()
+
+func _on_resign() -> void:
+	if state.is_empty() or str(state.get("turn", "")) == "":
+		return
+	var color := str(state["turn"])
+	if state["mode"] == "pvc" and str(state.get("first_player_color", "")) != "":
+		color = str(state["first_player_color"])
+	state = Match.resign(state, color)
+	_paint()
+
+func _on_new_match() -> void:
+	_drop_to_title()
+
+func _on_skip(on: bool) -> void:
+	if on:
+		fights.skip_now()
+
+func _start_pvp() -> void:
+	_begin({"seed": _seed(), "mode": "pvp"})
+
+func _start_pvc(difficulty: String) -> void:
+	_begin({"seed": _seed(), "mode": "pvc", "ai_difficulty": difficulty})
+
+func _begin(options: Dictionary) -> void:
+	suppress_fight_end = true
+	_cancel_worker()
+	if fights.playing:
+		fights.abort()
+	suppress_fight_end = false
+	state = Match.new_match(options)
+	selected = -1
+	last = []
+	welcome.hide()
+	board.set_board_visible(true)
+	hud.set_hud_visible(true)
+	_paint()
+
+func _drop_to_title() -> void:
+	suppress_fight_end = true
+	match_gen += 1
+	_cancel_worker()
+	state = {}
+	if fights.playing:
+		fights.abort()
+	suppress_fight_end = false
+	selected = -1
+	last = []
+	board.set_board_visible(false)
+	hud.set_hud_visible(false)
+	welcome.open_title()
+
+func _cancel_worker() -> void:
+	waiting_ai = false
+	ai_timer.stop()
+	if worker_id >= 0:
+		stale_workers.append(worker_id)
+		worker_id = -1
+
+func _busy() -> bool:
+	return fights.playing or waiting_ai or worker_id >= 0
+
+func _paint() -> void:
+	if state.is_empty():
+		return
+	var marks: Array = []
+	if selected >= 0:
+		for move in Match.legal_moves(state):
+			if str(move["kind"]) == "flip" or int(move.get("from", -1)) != selected:
+				continue
+			var kind := "capture" if str(move["kind"]) != "slide" else "slide"
+			marks.append({"to": int(move["to"]), "kind": kind})
+	board.show_match(state, marks, selected, last)
+	hud.show_match(state, _tray("red"), _tray("black"))
+
+func _tray(color: String) -> String:
+	var text := ""
+	for record in state["history"]:
+		var captured = record.get("captured")
+		if captured == null or captured["color"] != color:
+			continue
+		text += RED[captured["type"]] if color == "red" else BLACK[captured["type"]]
+	return text
+
+func _seed() -> int:
+	return int(Time.get_unix_time_from_system() * 1000.0) % 1000000

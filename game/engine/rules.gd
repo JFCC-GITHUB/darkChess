@@ -1,0 +1,42 @@
+extends RefCounted
+
+const Types = preload("res://engine/types.gd")
+
+static func can_capture(attacker: String, defender: String) -> bool:
+	if attacker == "cannon":
+		return false
+	var defender_rank: int = Types.RANKS[defender]
+	if attacker == "soldier":
+		return defender_rank == 1 or defender_rank == 7
+	if attacker == "general":
+		return defender_rank != 1
+	return defender_rank <= int(Types.RANKS[attacker])
+
+static func is_adjacent(a: int, b: int) -> bool:
+	var dr := absi(Types.row_of(a) - Types.row_of(b))
+	var dc := absi(Types.col_of(a) - Types.col_of(b))
+	return (dr == 1 and dc == 0) or (dr == 0 and dc == 1)
+
+static func between(a: int, b: int) -> Variant:
+	var ra := Types.row_of(a)
+	var rb := Types.row_of(b)
+	var ca := Types.col_of(a)
+	var cb := Types.col_of(b)
+	if ra != rb and ca != cb:
+		return null
+	if a == b:
+		return null
+	var squares: Array[int] = []
+	if ra == rb:
+		var step := 1 if ca < cb else -1
+		var c := ca + step
+		while c != cb:
+			squares.append(ra * 4 + c)
+			c += step
+	else:
+		var step_r := 1 if ra < rb else -1
+		var r := ra + step_r
+		while r != rb:
+			squares.append(r * 4 + ca)
+			r += step_r
+	return squares
