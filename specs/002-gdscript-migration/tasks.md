@@ -238,5 +238,5 @@ T017  then T020  then T022
 
 ## Phase 9: Convergence
 
-- [ ] T026 CRITICAL: Make `game/presentation/welcome.gd` cover the window at launch with the dark title list and exactly one marked row, and keep `game/presentation/hud.gd` and the board hidden until a way to play is confirmed, per FR-009 and US5 (partial). A running window shows the match HUD ("Turn: unassigned") on the default gray clear color, with no title rows.
-- [ ] T027 Draw the 4×8 board, face-down backs, and face-up Red and Black pieces inside the real window rect in `game/presentation/board_view.gd` and `game/presentation/main.gd` per FR-005 and T013 (partial). `board_view.gd` `_draw` returns when `size` is zero, and the live window shows no squares after the HUD is on screen.
+- [X] T026 CRITICAL: Make `game/presentation/welcome.gd` cover the window at launch with the dark title list and exactly one marked row, and keep `game/presentation/hud.gd` and the board hidden until a way to play is confirmed, per FR-009 and US5 (partial). A running window shows the match HUD ("Turn: unassigned") on the default gray clear color, with no title rows.
+- [X] T027 Draw the 4×8 board, face-down backs, and face-up Red and Black pieces inside the real window rect in `game/presentation/board_view.gd` and `game/presentation/main.gd` per FR-005 and T013 (partial). `board_view.gd` `_draw` returns when `size` is zero, and the live window shows no squares after the HUD is on screen.

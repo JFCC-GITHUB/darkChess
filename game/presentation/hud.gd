@@ -19,8 +19,9 @@ var _skip_box: CheckBox
 
 func _ready() -> void:
 	var box := VBoxContainer.new()
+	box.layout_mode = 1
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 2)
 	add_child(box)
 
 	_turn_label = Label.new()

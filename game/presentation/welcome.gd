@@ -19,8 +19,9 @@ var _blink: Timer
 
 
 func _ready() -> void:
-	_fill_screen_if_needed()
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout_mode = 1
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	_show_list()
 	_blink = Timer.new()
@@ -42,6 +43,22 @@ func is_open() -> bool:
 	return visible
 
 
+func _gui_input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventMouseButton):
+		return
+	var mouse := event as InputEventMouseButton
+	if not mouse.pressed or mouse.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var hit := _row_at(mouse.global_position)
+	if hit < 0:
+		return
+	_index = hit
+	_blink_on = true
+	_paint_markers()
+	_confirm()
+	accept_event()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -52,45 +69,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _on_key(key.keycode):
 			get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouseButton:
-		var mouse := event as InputEventMouseButton
-		if not mouse.pressed or mouse.button_index != MOUSE_BUTTON_LEFT:
-			return
-		var hit := _row_at(mouse.position)
-		if hit < 0:
-			return
-		_index = hit
-		_blink_on = true
-		_paint_markers()
-		_confirm()
-		get_viewport().set_input_as_handled()
 
 
-func _fill_screen_if_needed() -> void:
-	var already := (
-		is_equal_approx(anchor_left, 0.0)
-		and is_equal_approx(anchor_top, 0.0)
-		and is_equal_approx(anchor_right, 1.0)
-		and is_equal_approx(anchor_bottom, 1.0)
-		and is_equal_approx(offset_left, 0.0)
-		and is_equal_approx(offset_top, 0.0)
-		and is_equal_approx(offset_right, 0.0)
-		and is_equal_approx(offset_bottom, 0.0)
-	)
-	if not already:
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func _anchor_fill(node: Control) -> void:
+	node.layout_mode = 1
+	node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _build() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.color = Color(0.04, 0.05, 0.06)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anchor_fill(backdrop)
 	add_child(backdrop)
 
 	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anchor_fill(center)
 	add_child(center)
 
 	var column := VBoxContainer.new()

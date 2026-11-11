@@ -51,6 +51,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
+
 
 func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> void:
 	var board: Variant = state.get("board", [])

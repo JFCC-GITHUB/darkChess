@@ -33,7 +33,8 @@ var hud: Control
 var fights: Control
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	layout_mode = 1
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	welcome = WelcomeScript.new()
 	board = BoardViewScript.new()
 	hud = HudScript.new()
@@ -42,13 +43,18 @@ func _ready() -> void:
 	ai_timer.one_shot = true
 	for node in [board, hud, fights, welcome, ai_timer]:
 		add_child(node)
-	board.set_anchors_preset(Control.PRESET_FULL_RECT)
-	board.offset_bottom = -200
-	hud.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hud.offset_top = -200
-	fights.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
+	for node in [board, hud, fights, welcome]:
+		node.layout_mode = 1
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.offset_bottom = -280
+	hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hud.offset_top = -280
+	fights.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fights.offset_bottom = -280
 	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	welcome.set_anchors_preset(Control.PRESET_FULL_RECT)
+	welcome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	welcome.mouse_filter = Control.MOUSE_FILTER_STOP
 	board.square_pressed.connect(_on_square)
 	hud.undo_pressed.connect(_on_undo)
 	hud.resign_pressed.connect(_on_resign)
@@ -59,8 +65,13 @@ func _ready() -> void:
 	fights.finished.connect(_on_fight_finished)
 	ai_timer.timeout.connect(_start_worker)
 	welcome.open_title()
+	welcome.move_to_front()
 	board.set_board_visible(false)
 	hud.set_hud_visible(false)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and board != null:
+		board.queue_redraw()
 
 func _process(_delta: float) -> void:
 	var i := 0
