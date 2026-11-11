@@ -12,3 +12,6 @@ Thumbs.db
 *.tmp
 *.swp
 .vite/
+board-log.jsonl
+project.json
+.nodeterm/
