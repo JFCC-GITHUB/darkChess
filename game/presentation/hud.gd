@@ -20,7 +20,7 @@ var _red_tray_label: Label
 var _black_tray_label: Label
 var _quiet_label: Label
 var _result_label: Label
-var _skip_box: CheckBox
+var _skip_mark: Control
 
 
 func _ready() -> void:
@@ -34,7 +34,11 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.layout_mode = 1
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.add_theme_constant_override("separation", 2)
+	box.offset_left = 16
+	box.offset_top = 16
+	box.offset_right = -16
+	box.offset_bottom = -16
+	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 
 	_turn_label = _ink_label()
@@ -61,12 +65,20 @@ func _ready() -> void:
 	new_match.pressed.connect(func() -> void: new_match_pressed.emit())
 	box.add_child(new_match)
 
-	_skip_box = CheckBox.new()
-	_skip_box.text = "Fast/Skip Fight Animations"
-	_ink_button_font(_skip_box)
-	_skip_box.button_pressed = skip_fights
-	_skip_box.toggled.connect(_on_skip_toggled)
-	box.add_child(_skip_box)
+	var skip_row := HBoxContainer.new()
+	skip_row.add_theme_constant_override("separation", 8)
+	skip_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	skip_row.gui_input.connect(_on_skip_input)
+	_skip_mark = Control.new()
+	_skip_mark.custom_minimum_size = Vector2(22, 22)
+	_skip_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip_mark.draw.connect(_draw_skip_mark)
+	var skip_label := _ink_label()
+	skip_label.text = "Fast/Skip Fight Animations"
+	skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skip_row.add_child(_skip_mark)
+	skip_row.add_child(skip_label)
+	box.add_child(skip_row)
 
 
 func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void:
@@ -97,9 +109,37 @@ func set_hud_visible(on: bool) -> void:
 	visible = on
 
 
-func _on_skip_toggled(on: bool) -> void:
-	skip_fights = on
-	skip_toggled.emit(on)
+func tray_point(color: String) -> Vector2:
+	var label: Label = _red_tray_label if color == "red" else _black_tray_label
+	if label == null or not is_inside_tree():
+		return Vector2(48, 96 if color == "red" else 128)
+	var center := label.get_global_rect().get_center()
+	return get_global_transform_with_canvas().affine_inverse() * center
+
+
+func _on_skip_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+			skip_fights = not skip_fights
+			skip_toggled.emit(skip_fights)
+			if _skip_mark != null:
+				_skip_mark.queue_redraw()
+			get_viewport().set_input_as_handled()
+
+
+func _draw_skip_mark() -> void:
+	if _skip_mark == null:
+		return
+	var box := _skip_mark.size
+	if box.x < 4.0 or box.y < 4.0:
+		return
+	_skip_mark.draw_rect(Rect2(0, 0, box.x, 2), BanqiTheme.INK)
+	_skip_mark.draw_rect(Rect2(0, box.y - 2, box.x, 2), BanqiTheme.INK)
+	_skip_mark.draw_rect(Rect2(0, 0, 2, box.y), BanqiTheme.INK)
+	_skip_mark.draw_rect(Rect2(box.x - 2, 0, 2, box.y), BanqiTheme.INK)
+	if skip_fights:
+		_skip_mark.draw_rect(Rect2(5, 5, box.x - 10, box.y - 10), BanqiTheme.INK)
 
 
 func _colors_line(state: Dictionary) -> String:
@@ -138,6 +178,8 @@ func _cream_button(text: String) -> Button:
 	style.bg_color = BanqiTheme.CREAM
 	style.border_color = BanqiTheme.INK
 	style.set_border_width_all(2)
+	style.set_corner_radius_all(0)
+	style.set_content_margin_all(6)
 	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state_name, style)
 	_ink_button_font(button)

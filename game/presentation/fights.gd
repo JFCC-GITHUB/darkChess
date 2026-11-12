@@ -111,23 +111,23 @@ func _draw_melee() -> void:
 	var slash_fade := 1.0 - clampf((_t - 0.35) / 0.4, 0.0, 1.0)
 	if slash_fade > 0.0:
 		var tip := _from.lerp(_to, slash_u)
-		draw_line(_from, tip, Color(Theme.INK, slash_fade), 3.0, true)
+		_draw_blocks_along(_from, tip, 8.0, Color(Theme.INK, slash_fade))
 	var burst_u := clampf((_t - 0.4) / 0.6, 0.0, 1.0)
 	if burst_u > 0.0 and burst_u < 1.0:
 		var alpha := 1.0 - burst_u
-		draw_arc(_to, lerpf(6.0, 36.0, burst_u), 0.0, TAU, 24, Color(Theme.RED, alpha), 2.5, true)
-		draw_circle(_to, lerpf(4.0, 10.0, burst_u), Color(Theme.RED, alpha * 0.85))
+		_draw_ring(_to, lerpf(6.0, 36.0, burst_u), Color(Theme.RED, alpha), 8.0)
+		_draw_block(_to, 8.0, Color(Theme.RED, alpha * 0.85))
 
 func _draw_artillery() -> void:
 	const Theme = preload("res://presentation/theme.gd")
 	var flight := clampf(_t / 0.62, 0.0, 1.0)
 	if flight < 1.0:
 		var shot := _arc_point(_from, _to, flight)
-		draw_circle(shot, 5.0, Theme.HIDDEN)
+		_draw_block(shot, 8.0, Theme.HIDDEN)
 	var ring_u := clampf((_t - 0.62) / 0.38, 0.0, 1.0)
 	if ring_u > 0.0 and ring_u < 1.0:
 		var alpha := 1.0 - ring_u
-		draw_arc(_to, lerpf(8.0, 48.0, ring_u), 0.0, TAU, 32, Color(Theme.RED, alpha), 3.0, true)
+		_draw_ring(_to, lerpf(8.0, 48.0, ring_u), Color(Theme.RED, alpha), 8.0)
 
 func _draw_royal() -> void:
 	const Theme = preload("res://presentation/theme.gd")
@@ -135,9 +135,8 @@ func _draw_royal() -> void:
 	if u >= 1.0:
 		return
 	var alpha := 1.0 - u
-	var red := Color(Theme.RED, alpha)
-	draw_arc(_to, lerpf(10.0, 64.0, u), 0.0, TAU, 40, red, 3.5, true)
-	draw_arc(_to, lerpf(4.0, 28.0, u), 0.0, TAU, 28, Color(Theme.RED, alpha * 0.7), 1.5, true)
+	_draw_ring(_to, lerpf(10.0, 64.0, u), Color(Theme.RED, alpha), 8.0)
+	_draw_ring(_to, lerpf(4.0, 28.0, u), Color(Theme.RED, alpha * 0.7), 6.0)
 
 func _draw_giant() -> void:
 	const Theme = preload("res://presentation/theme.gd")
@@ -145,7 +144,23 @@ func _draw_giant() -> void:
 	if u <= 0.0 or u >= 1.0:
 		return
 	var alpha := sin(u * PI)
-	draw_circle(_to, lerpf(8.0, 56.0, u), Color(Theme.HIDDEN, alpha * 0.9))
+	var radius := lerpf(8.0, 56.0, u)
+	_draw_ring(_to, radius, Color(Theme.HIDDEN, alpha * 0.9), 8.0)
+	_draw_block(_to, radius * 0.6, Color(Theme.HIDDEN, alpha * 0.9))
+
+func _draw_block(center: Vector2, side: float, color: Color) -> void:
+	draw_rect(Rect2(center - Vector2(side, side) * 0.5, Vector2(side, side)), color)
+
+func _draw_blocks_along(a: Vector2, b: Vector2, side: float, color: Color) -> void:
+	var steps := maxi(1, int(a.distance_to(b) / side))
+	for i in steps + 1:
+		_draw_block(a.lerp(b, float(i) / float(steps)), side, color)
+
+func _draw_ring(center: Vector2, radius: float, color: Color, side: float) -> void:
+	var count := maxi(8, int(TAU * radius / side))
+	for i in count:
+		var angle := TAU * float(i) / float(count)
+		_draw_block(center + Vector2(cos(angle), sin(angle)) * radius, side, color)
 
 func _arc_point(a: Vector2, b: Vector2, u: float) -> Vector2:
 	var span := b - a

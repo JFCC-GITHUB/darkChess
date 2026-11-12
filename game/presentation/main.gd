@@ -46,12 +46,7 @@ func _ready() -> void:
 	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
 	for node in [board, hud, fights, welcome]:
 		node.layout_mode = 1
-	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	board.offset_bottom = -280
-	hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hud.offset_top = -280
-	fights.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fights.offset_bottom = -280
+	_apply_layout()
 	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	welcome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	welcome.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -71,7 +66,26 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and board != null:
+		_apply_layout()
 		board.queue_redraw()
+
+
+func _apply_layout() -> void:
+	# One quarter of the width. At 1280 that is 320, which is also the minimum panel.
+	_fill_side(board, 0.0, 0.75)
+	_fill_side(fights, 0.0, 0.75)
+	_fill_side(hud, 0.75, 1.0)
+
+
+func _fill_side(node: Control, left: float, right: float) -> void:
+	node.anchor_left = left
+	node.anchor_top = 0.0
+	node.anchor_right = right
+	node.anchor_bottom = 1.0
+	node.offset_left = 0.0
+	node.offset_top = 0.0
+	node.offset_right = 0.0
+	node.offset_bottom = 0.0
 
 func _process(_delta: float) -> void:
 	var i := 0
@@ -140,11 +154,13 @@ func _commit(move: Dictionary, from_ai: bool) -> void:
 
 func _play_fight(record: Dictionary, move: Dictionary) -> void:
 	var captured: Dictionary = record["captured"]
+	const Theme = preload("res://presentation/theme.gd")
 	var glyph: String = RED[captured["type"]] if captured["color"] == "red" else BLACK[captured["type"]]
-	var ink := Color("9d1c1c") if captured["color"] == "red" else Color("1a1a1a")
+	var ink: Color = Theme.RED if captured["color"] == "red" else Theme.BLACK
 	var to_sq := int(move["to"])
 	var from_sq := int(move["from"])
-	var tray := Vector2(36, 28 if captured["color"] == "red" else 72)
+	var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(str(captured["color"]))
+	var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
 	fights.play(
 		str(record["fight"]),
 		board.square_center(from_sq),

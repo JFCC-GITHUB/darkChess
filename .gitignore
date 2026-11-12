@@ -9,6 +9,8 @@ coverage/
 .env*
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 *.tmp
 *.swp
 .vite/

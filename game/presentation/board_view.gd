@@ -1,13 +1,34 @@
 class_name BoardView
 extends Control
 
-## Draws a 4×8 Banqi board from a match snapshot. Does not apply rules.
+## Draws the 32-square Banqi board 8 across and 4 down. Does not apply rules.
 
 signal square_pressed(index: int)
 
-const COLS := 4
-const ROWS := 8
-const SQUARES := COLS * ROWS
+const VIEW_COLS := 8
+const VIEW_ROWS := 4
+const SQUARES := VIEW_COLS * VIEW_ROWS
+const _MASK_SIZE := 16
+
+# A 16×16 disc. `#` is filled. The same mask for every piece.
+const _MASK: PackedStringArray = [
+	"......####......",
+	"....########....",
+	"...##########...",
+	"..############..",
+	".##############.",
+	".##############.",
+	"################",
+	"################",
+	"################",
+	"################",
+	".##############.",
+	".##############.",
+	"..############..",
+	"...##########...",
+	"....########....",
+	"......####......",
+]
 
 const _RED_GLYPH := {
 	"general": "帥",
@@ -27,9 +48,6 @@ const _BLACK_GLYPH := {
 	"cannon": "包",
 	"soldier": "卒",
 }
-
-const _FRAME_PX := 6.0
-const _GRID_PX := 2.0
 
 var _board: Array = []
 var _marks: Array = []
@@ -55,13 +73,26 @@ func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> 
 	queue_redraw()
 
 
-func square_center(index: int) -> Vector2:
+func cell_for_index(index: int) -> Vector2i:
 	if index < 0 or index >= SQUARES:
+		return Vector2i(-1, -1)
+	return Vector2i(index / VIEW_ROWS, index % VIEW_ROWS)
+
+
+func index_for_cell(col: int, row: int) -> int:
+	if col < 0 or col >= VIEW_COLS or row < 0 or row >= VIEW_ROWS:
+		return -1
+	return col * VIEW_ROWS + row
+
+
+func square_center(index: int) -> Vector2:
+	var cell := cell_for_index(index)
+	if cell.x < 0:
 		return Vector2.ZERO
-	var cell := _cell_size()
-	var col := index % COLS
-	var row := index / COLS
-	return Vector2((float(col) + 0.5) * cell.x, (float(row) + 0.5) * cell.y)
+	var metrics := _metrics()
+	if metrics["cell"] <= 0.0:
+		return Vector2.ZERO
+	return metrics["origin"] + Vector2((float(cell.x) + 0.5) * metrics["cell"], (float(cell.y) + 0.5) * metrics["cell"])
 
 
 func set_board_visible(on: bool) -> void:
@@ -92,14 +123,18 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	const Theme = preload("res://presentation/theme.gd")
-	var cell := _cell_size()
-	if cell.x <= 0.0 or cell.y <= 0.0:
+	var metrics := _metrics()
+	var cell: float = metrics["cell"]
+	var pixel: int = metrics["pixel"]
+	var origin: Vector2 = metrics["origin"]
+	if cell <= 0.0 or pixel <= 0:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Theme.PAGE)
+	var step := Vector2(cell, cell)
 	for index in SQUARES:
-		draw_rect(Rect2(_origin(index, cell), cell), Theme.CREAM)
-	_draw_frame(cell)
-	_draw_grid(cell)
+		draw_rect(Rect2(_origin(index, metrics), step), Theme.CREAM)
+	_draw_frame(metrics)
+	_draw_grid(metrics)
 	var last_set := {}
 	for entry in _last:
 		if entry is int and entry >= 0 and entry < SQUARES:
@@ -111,81 +146,83 @@ func _draw() -> void:
 			if to >= 0 and to < SQUARES:
 				mark_at[to] = str(entry.get("kind", ""))
 	for index in SQUARES:
-		var origin := _origin(index, cell)
+		var at := _origin(index, metrics)
 		if last_set.has(index):
-			_draw_corner_ticks(origin, cell)
+			_draw_corner_blocks(at, cell, pixel)
 		if index == _selected:
-			_draw_mark_rim(origin, cell, Theme.MARK_SELECTED)
+			_draw_outline(at, cell, pixel, Theme.MARK_SELECTED)
 		if mark_at.has(index):
 			var kind: String = mark_at[index]
 			var rim := Theme.MARK_CAPTURE if kind == "capture" else Theme.MARK_SLIDE
-			_draw_mark_rim(origin, cell, rim)
+			_draw_outline(at, cell, pixel, rim)
 	for index in SQUARES:
-		_draw_piece(index, Rect2(_origin(index, cell), cell))
+		_draw_piece(index, Rect2(_origin(index, metrics), step), pixel)
 
 
-func _draw_frame(cell: Vector2) -> void:
+func _draw_frame(metrics: Dictionary) -> void:
 	const Theme = preload("res://presentation/theme.gd")
-	var grid := Vector2(cell.x * float(COLS), cell.y * float(ROWS))
-	var t := _FRAME_PX
-	if grid.x <= t * 2.0 or grid.y <= t * 2.0:
-		draw_rect(Rect2(Vector2.ZERO, grid), Theme.FRAME)
-		return
-	draw_rect(Rect2(0.0, 0.0, grid.x, t), Theme.FRAME)
-	draw_rect(Rect2(0.0, grid.y - t, grid.x, t), Theme.FRAME)
-	draw_rect(Rect2(0.0, 0.0, t, grid.y), Theme.FRAME)
-	draw_rect(Rect2(grid.x - t, 0.0, t, grid.y), Theme.FRAME)
+	var cell: float = metrics["cell"]
+	var pixel: int = metrics["pixel"]
+	var origin: Vector2 = metrics["origin"]
+	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
+	var t := float(pixel * 2)
+	var left := origin.x - t
+	var top := origin.y - t
+	draw_rect(Rect2(left, top, grid.x + t * 2.0, t), Theme.FRAME)
+	draw_rect(Rect2(left, origin.y + grid.y, grid.x + t * 2.0, t), Theme.FRAME)
+	draw_rect(Rect2(left, top, t, grid.y + t * 2.0), Theme.FRAME)
+	draw_rect(Rect2(origin.x + grid.x, top, t, grid.y + t * 2.0), Theme.FRAME)
 
 
-func _draw_grid(cell: Vector2) -> void:
+func _draw_grid(metrics: Dictionary) -> void:
 	const Theme = preload("res://presentation/theme.gd")
-	var width := cell.x * float(COLS)
-	var height := cell.y * float(ROWS)
-	for col in COLS + 1:
-		var x := cell.x * float(col)
-		draw_line(Vector2(x, 0.0), Vector2(x, height), Theme.INK, _GRID_PX, true)
-	for row in ROWS + 1:
-		var y := cell.y * float(row)
-		draw_line(Vector2(0.0, y), Vector2(width, y), Theme.INK, _GRID_PX, true)
+	var cell: float = metrics["cell"]
+	var pixel: int = metrics["pixel"]
+	var origin: Vector2 = metrics["origin"]
+	var width := cell * float(VIEW_COLS)
+	var height := cell * float(VIEW_ROWS)
+	var thick := float(pixel)
+	for col in VIEW_COLS + 1:
+		var x := origin.x + cell * float(col)
+		draw_rect(Rect2(x, origin.y, thick, height), Theme.INK)
+	for row in VIEW_ROWS + 1:
+		var y := origin.y + cell * float(row)
+		draw_rect(Rect2(origin.x, y, width + thick, thick), Theme.INK)
 
 
-func _draw_mark_rim(origin: Vector2, cell: Vector2, color: Color) -> void:
-	var reach := minf(cell.x, cell.y)
-	var width := maxf(2.5, reach * 0.04)
-	var radius := reach * 0.5 - _FRAME_PX - width * 0.5
-	if radius < width:
+func _draw_outline(origin: Vector2, cell: float, pixel: int, color: Color) -> void:
+	var inset := float(pixel * 2)
+	var thick := float(pixel)
+	var inner := cell - inset * 2.0
+	if inner <= thick * 2.0:
 		return
-	draw_arc(origin + cell * 0.5, radius, 0.0, TAU, 48, color, width, true)
+	var left := origin.x + inset
+	var top := origin.y + inset
+	draw_rect(Rect2(left, top, inner, thick), color)
+	draw_rect(Rect2(left, top + inner - thick, inner, thick), color)
+	draw_rect(Rect2(left, top, thick, inner), color)
+	draw_rect(Rect2(left + inner - thick, top, thick, inner), color)
 
 
-func _draw_corner_ticks(origin: Vector2, cell: Vector2) -> void:
+func _draw_corner_blocks(origin: Vector2, cell: float, pixel: int) -> void:
 	const Theme = preload("res://presentation/theme.gd")
-	var reach := minf(cell.x, cell.y)
-	if reach < 12.0:
+	var pad := float(pixel * 2)
+	var tick := float(pixel * 4)
+	var thick := float(pixel)
+	if pad + tick >= cell * 0.45:
 		return
-	var pad := maxf(_FRAME_PX, reach * 0.08)
-	var tick := reach * 0.16
-	if pad + tick > reach * 0.45:
-		tick = reach * 0.45 - pad
-	if tick <= 1.0:
-		return
-	var width := maxf(2.0, reach * 0.035)
-	var color := Theme.MARK_SELECTED
-	var tl := origin + Vector2(pad, pad)
-	var tr := origin + Vector2(cell.x - pad, pad)
-	var bl := origin + Vector2(pad, cell.y - pad)
-	var br := origin + Vector2(cell.x - pad, cell.y - pad)
-	draw_line(tl, tl + Vector2(tick, 0.0), color, width, true)
-	draw_line(tl, tl + Vector2(0.0, tick), color, width, true)
-	draw_line(tr, tr + Vector2(-tick, 0.0), color, width, true)
-	draw_line(tr, tr + Vector2(0.0, tick), color, width, true)
-	draw_line(bl, bl + Vector2(tick, 0.0), color, width, true)
-	draw_line(bl, bl + Vector2(0.0, -tick), color, width, true)
-	draw_line(br, br + Vector2(-tick, 0.0), color, width, true)
-	draw_line(br, br + Vector2(0.0, -tick), color, width, true)
+	var spots := [
+		origin + Vector2(pad, pad),
+		origin + Vector2(cell - pad - tick, pad),
+		origin + Vector2(pad, cell - pad - tick),
+		origin + Vector2(cell - pad - tick, cell - pad - tick),
+	]
+	for spot in spots:
+		draw_rect(Rect2(spot, Vector2(tick, thick)), Theme.MARK_SELECTED)
+		draw_rect(Rect2(spot, Vector2(thick, tick)), Theme.MARK_SELECTED)
 
 
-func _draw_piece(index: int, rect: Rect2) -> void:
+func _draw_piece(index: int, rect: Rect2, pixel: int) -> void:
 	const Theme = preload("res://presentation/theme.gd")
 	if index >= _board.size():
 		return
@@ -193,12 +230,11 @@ func _draw_piece(index: int, rect: Rect2) -> void:
 	if piece == null or not (piece is Dictionary):
 		return
 	var face_up: bool = bool(piece.get("face_up", false))
-	var reach := minf(rect.size.x, rect.size.y)
-	var radius := reach * 0.32
-	if radius <= 1.0:
+	var disc := float(pixel * _MASK_SIZE)
+	if disc <= 1.0 or disc > rect.size.x or disc > rect.size.y:
 		return
-	var center := rect.get_center()
-	draw_circle(center + rect.size * 0.06, radius, Theme.SHADOW)
+	var top_left := rect.position + (rect.size - Vector2(disc, disc)) * 0.5
+	top_left = Vector2(floorf(top_left.x / float(pixel)) * float(pixel), floorf(top_left.y / float(pixel)) * float(pixel))
 	var body := Theme.HIDDEN
 	var cap := Theme.HIDDEN_CAP
 	var rim := Theme.HIDDEN_RIM
@@ -206,7 +242,7 @@ func _draw_piece(index: int, rect: Rect2) -> void:
 	var ink := Theme.BLACK
 	if face_up:
 		body = Theme.FACE
-		cap = Theme.FACE.lerp(Color.WHITE, 0.62)
+		cap = Theme.FACE
 		var type_name := str(piece.get("type", ""))
 		if str(piece.get("color", "")) == "red":
 			rim = Theme.RED
@@ -216,50 +252,90 @@ func _draw_piece(index: int, rect: Rect2) -> void:
 			rim = Theme.BLACK
 			ink = Theme.BLACK
 			glyph = str(_BLACK_GLYPH.get(type_name, ""))
-	draw_circle(center, radius, body)
-	draw_circle(center + Vector2(0.0, -radius * 0.20), radius * 0.62, cap)
-	draw_arc(center, radius, 0.0, TAU, 40, rim, maxf(2.0, radius * 0.10), true)
+	_paint_mask(top_left + Vector2(pixel, pixel), pixel, Theme.SHADOW, Theme.SHADOW, Theme.SHADOW)
+	_paint_mask(top_left, pixel, body, cap, rim)
 	if not face_up or glyph.is_empty():
 		return
 	var font := _font()
 	if font == null:
 		return
-	var font_size := int(reach * 0.40)
+	var font_size := int(disc * 0.42)
+	font_size = int(floorf(float(font_size) / float(pixel))) * pixel
 	if font_size < 8:
 		return
 	var ascent := font.get_ascent(font_size)
 	var text_h := ascent + font.get_descent(font_size)
-	var baseline := rect.position.y + (rect.size.y - text_h) * 0.5 + ascent
+	var baseline := top_left.y + (disc - text_h) * 0.5 + ascent
+	baseline = floorf(baseline / float(pixel)) * float(pixel)
 	draw_string(
 		font,
-		Vector2(rect.position.x, baseline),
+		Vector2(top_left.x, baseline),
 		glyph,
 		HORIZONTAL_ALIGNMENT_CENTER,
-		rect.size.x,
+		disc,
 		font_size,
 		ink
 	)
 
 
-func _cell_size() -> Vector2:
-	return Vector2(size.x / float(COLS), size.y / float(ROWS))
+func _paint_mask(top_left: Vector2, pixel: int, body: Color, cap: Color, rim: Color) -> void:
+	var cap_until := 5
+	var step := float(pixel)
+	for y in _MASK_SIZE:
+		var row := _MASK[y]
+		for x in _MASK_SIZE:
+			if row.substr(x, 1) != "#":
+				continue
+			var color := body
+			if _mask_rim(x, y):
+				color = rim
+			elif y <= cap_until:
+				color = cap
+			draw_rect(Rect2(top_left + Vector2(float(x) * step, float(y) * step), Vector2(step, step)), color)
 
 
-func _origin(index: int, cell: Vector2) -> Vector2:
-	return Vector2(float(index % COLS) * cell.x, float(index / COLS) * cell.y)
+func _mask_rim(x: int, y: int) -> bool:
+	var neighbors := [Vector2i(x - 1, y), Vector2i(x + 1, y), Vector2i(x, y - 1), Vector2i(x, y + 1)]
+	for next in neighbors:
+		if next.x < 0 or next.y < 0 or next.x >= _MASK_SIZE or next.y >= _MASK_SIZE:
+			return true
+		if _MASK[next.y].substr(next.x, 1) != "#":
+			return true
+	return false
+
+
+func _metrics() -> Dictionary:
+	var raw := minf(size.x / float(VIEW_COLS), size.y / float(VIEW_ROWS))
+	var pixel := 4
+	if raw > 120.0:
+		pixel = maxi(4, int(raw / 30.0))
+	var fit := int(raw / float(_MASK_SIZE))
+	if fit < 1:
+		fit = 1
+	pixel = mini(pixel, fit)
+	var cell := floorf(raw / float(pixel)) * float(pixel)
+	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
+	var origin := (size - grid) * 0.5
+	origin = Vector2(floorf(origin.x / float(pixel)) * float(pixel), floorf(origin.y / float(pixel)) * float(pixel))
+	return {"pixel": pixel, "cell": cell, "origin": origin}
+
+
+func _origin(index: int, metrics: Dictionary) -> Vector2:
+	var cell := cell_for_index(index)
+	var side: float = metrics["cell"]
+	var origin: Vector2 = metrics["origin"]
+	return origin + Vector2(float(cell.x) * side, float(cell.y) * side)
 
 
 func _index_at(local: Vector2) -> int:
-	var cell := _cell_size()
-	if cell.x <= 0.0 or cell.y <= 0.0:
+	var metrics := _metrics()
+	var cell: float = metrics["cell"]
+	var origin: Vector2 = metrics["origin"]
+	if cell <= 0.0:
 		return -1
-	if local.x < 0.0 or local.y < 0.0 or local.x >= size.x or local.y >= size.y:
-		return -1
-	var col := int(local.x / cell.x)
-	var row := int(local.y / cell.y)
-	if col < 0 or col >= COLS or row < 0 or row >= ROWS:
-		return -1
-	return row * COLS + col
+	var col := int((local.x - origin.x) / cell)
+	var row := int((local.y - origin.y) / cell)
+	return index_for_cell(col, row)
 
 
 func _font() -> Font:

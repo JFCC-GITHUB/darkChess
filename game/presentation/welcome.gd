@@ -210,6 +210,21 @@ func _go_title() -> void:
 	_show_list()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var t := 8.0
+	if size.x <= t * 2.0 or size.y <= t * 2.0:
+		return
+	draw_rect(Rect2(0, 0, size.x, t), Colors.FRAME)
+	draw_rect(Rect2(0, size.y - t, size.x, t), Colors.FRAME)
+	draw_rect(Rect2(0, 0, t, size.y), Colors.FRAME)
+	draw_rect(Rect2(size.x - t, 0, t, size.y), Colors.FRAME)
+
+
 func _row_at(point: Vector2) -> int:
 	for i in _rows.size():
 		if _rows[i].get_global_rect().has_point(point):
