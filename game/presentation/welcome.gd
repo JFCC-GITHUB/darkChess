@@ -82,6 +82,8 @@ func _build() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.color = Colors.CREAM
 	_anchor_fill(backdrop)
+	# Parent _draw runs after children that show behind it, so the frame stays on the cream.
+	backdrop.show_behind_parent = true
 	add_child(backdrop)
 
 	var center := CenterContainer.new()

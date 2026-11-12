@@ -168,4 +168,4 @@ Then T009 on `game/presentation/main.gd` and T010 on `game/presentation/board_vi
 
 **Purpose**: Show the pixel frame on the title page
 
-- [ ] T015 In `game/presentation/welcome.gd`, draw the pixel frame so it stays visible on top of the cream page. The full-rect cream child is added before the parent `_draw` and covers the frame. Keep the cream page, the ink words, the red `>`, and the rule that pieces are not dealt until confirm per plan: research Decision 1 (partial)
+- [X] T015 In `game/presentation/welcome.gd`, draw the pixel frame so it stays visible on top of the cream page. The full-rect cream child is added before the parent `_draw` and covers the frame. Keep the cream page, the ink words, the red `>`, and the rule that pieces are not dealt until confirm per plan: research Decision 1 (partial)
