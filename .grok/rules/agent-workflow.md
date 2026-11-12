@@ -4,7 +4,7 @@
 
 After you create, modify, or delete files for the current request, run `.grok/hooks/auto-commit.sh "<type>: <short description>"` once, from the repo root, after the edit batch is finished.
 
-- Conventional Commits message. The script adds `Signed-off-by: opencode/grok-4.7`. Leave that trailer as the script writes it.
+- Conventional Commits message. The script adds `Signed-off-by: grok-build/grok-4.7`. Leave that trailer as the script writes it.
 - The script runs `git add -A` and commits only when the index has changes.
 - If it fails, report the error. Do not use `--no-verify`, amend, or force-push.
 - If the tree contains secrets (`.env`, credentials, tokens) or changes you did not make, do not run the script. Name the paths and ask first.

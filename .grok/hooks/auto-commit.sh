@@ -4,7 +4,7 @@
 set -euo pipefail
 
 message="${1:-chore: auto-commit agent edits}"
-signature="${AGENT_SIGNATURE:-opencode/grok-4.7}"
+signature="${AGENT_SIGNATURE:-grok-build/grok-4.7}"
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
