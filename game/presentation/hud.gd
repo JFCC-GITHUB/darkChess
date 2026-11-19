@@ -19,6 +19,7 @@ var skip_fights: bool = false
 var _turn_label: Label
 var _colors_label: Label
 var _colors_label_2: Label
+var _colors_row_2: Control
 var _turn_icon: Control
 var _colors_icon: Control
 var _colors_icon_2: Control
@@ -63,10 +64,9 @@ func _ready() -> void:
 	_result_label.visible = false
 	_result_icon.visible = false
 	box.add_child(_icon_row(_turn_icon, _turn_label))
-	var sides := _icon_row(_colors_icon, _colors_label)
-	sides.add_child(_colors_icon_2)
-	sides.add_child(_colors_label_2)
-	box.add_child(sides)
+	box.add_child(_icon_row(_colors_icon, _colors_label))
+	_colors_row_2 = _icon_row(_colors_icon_2, _colors_label_2)
+	box.add_child(_colors_row_2)
 	_red_tray_label = _tray_row(box, "tray_red")
 	_black_tray_label = _tray_row(box, "tray_black")
 	box.add_child(_icon_row(_quiet_icon, _quiet_label))
@@ -109,8 +109,7 @@ func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void
 	_colors_label.text = Copy.text(sides[0])
 	Copy.set_icon(_colors_icon, sides[0])
 	var two := sides.size() > 1
-	_colors_icon_2.visible = two
-	_colors_label_2.visible = two
+	_colors_row_2.visible = two
 	if two:
 		_colors_label_2.text = Copy.text(sides[1])
 		Copy.set_icon(_colors_icon_2, sides[1])

@@ -166,3 +166,9 @@ Then T008 through T010.
 - [P] means a different file and no unfinished dependency
 - Do not store a phrase id or an icon id in the match dictionary or the board string
 - Commit after each task or after the parallel wave
+
+## Phase 7: Convergence
+
+- [X] T011 HIGH: In `game/presentation/hud.gd`, make the computer-match side line fit the 288 px panel content width at 1280×720 (it measures 290 px with two icons and two labels), for example by putting 你 and 對手 on separate rows, and confirm the measured minimum width of the panel column is at most the panel content width per FR-008, SC-004 and US3/AC3 (partial)
+- [ ] T012 HIGH: Run `./play` at about 1280×720 and complete scenarios A through D in `specs/005-taiwan-menu-icons/quickstart.md`, checking every phrase and icon is visible, uncut, and clear of the board per T010, SC-004 and Constitution playability smoke check (partial)
+- [X] T013 LOW: In `game/tests/flow_test.gd`, assert the panel phrases for a computer match before and after the first flip, red and black turns, and the 紅方勝, 黑方勝 and 和棋 result lines, using `show_match` with sample states per US2/AC1 through AC4 (partial)

@@ -73,6 +73,32 @@ func run() -> Dictionary:
 	h.eq(main.hud._colors_label.text, "紅方對黑方", "panel sides")
 	h.eq(main.hud._quiet_label.text.split(" ")[0], "未吃子步數", "panel quiet")
 	h.ok(not main.hud._result_label.visible, "no result line")
+	var base := {"mode": "pvc", "turn": "", "first_player_color": "", "status": "in_progress", "quiet_plies": 3}
+	main.hud.show_match(base, "", "")
+	h.eq([main.hud._colors_label.text, main.hud._colors_label_2.text], ["你：尚未分邊", "對手：尚未分邊"], "pvc before flip")
+	h.ok(main.hud._colors_row_2.visible, "pvc shows both sides")
+	var red_first := base.duplicate()
+	red_first["turn"] = "black"
+	red_first["first_player_color"] = "red"
+	main.hud.show_match(red_first, "", "")
+	h.eq(main.hud._turn_label.text, "回合：黑方", "black turn")
+	h.eq([main.hud._colors_label.text, main.hud._colors_label_2.text], ["你：紅方", "對手：黑方"], "pvc red first")
+	var black_first := base.duplicate()
+	black_first["turn"] = "red"
+	black_first["first_player_color"] = "black"
+	main.hud.show_match(black_first, "", "")
+	h.eq(main.hud._turn_label.text, "回合：紅方", "red turn")
+	h.eq([main.hud._colors_label.text, main.hud._colors_label_2.text], ["你：黑方", "對手：紅方"], "pvc black first")
+	for case in [["won", "red", "紅方勝"], ["won", "black", "黑方勝"], ["draw", "", "和棋"]]:
+		var over := base.duplicate()
+		over["status"] = case[0]
+		over["winner"] = case[1]
+		main.hud.show_match(over, "", "")
+		h.ok(main.hud._result_label.visible, "result visible " + case[2])
+		h.eq(main.hud._result_label.text, case[2], "result " + case[2])
+	main.hud.show_match({"mode": "pvp", "turn": "red", "status": "in_progress"}, "", "")
+	h.ok(not main.hud._colors_row_2.visible, "pvp hides second side row")
+	h.ok(not main.hud._result_label.visible, "result hidden again")
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")
