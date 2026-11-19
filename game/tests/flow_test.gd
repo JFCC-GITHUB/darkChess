@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Harness = preload("res://tests/harness.gd")
+const Copy = preload("res://presentation/copy.gd")
 
 func run() -> Dictionary:
 	var h = Harness.new()
@@ -13,6 +14,19 @@ func run() -> Dictionary:
 	h.ok(main.welcome.size.x > 100.0 and main.welcome.size.y > 100.0, "title covers the window")
 	h.ok(not main.board.visible, "board hidden")
 	h.ok(not main.hud.visible, "hud hidden")
+	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer"]), "title row ids")
+	h.eq([Copy.text("two_players"), Copy.text("computer")], ["兩人對弈", "對電腦"], "title rows")
+	h.eq([Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("back")],
+		["休閒", "標準", "挑戰", "返回"], "strength rows")
+	h.eq(Copy.PHRASES.size(), 27, "27 phrases")
+	var seen := {}
+	for id in Copy.icon_ids():
+		var m := "".join(Copy.mask(id))
+		h.eq(m.length(), 256, "mask size " + id)
+		h.ok(not seen.has(m), "distinct mask " + id)
+		seen[m] = true
+	h.eq(Copy.icon_ids().size(), 26, "26 icons")
+	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
 	main.welcome._on_key(KEY_DOWN)
@@ -38,6 +52,12 @@ func run() -> Dictionary:
 	h.ok(main.size.x >= 1280.0 and main.size.y >= 720.0, "window desktop size")
 	h.ok(main.board.size.x > main.board.size.y, "board wider than tall")
 	h.ok(main.hud.position.x >= main.board.position.x + main.board.size.x - 1.0, "panel on the right")
+	h.eq(main.board._index_at(Vector2(60, 10)), -1, "above the grid")
+	h.eq(main.board._metrics()["pixel"], 4, "pixel 4")
+	var wide = load("res://presentation/board_view.gd").new()
+	wide.size = Vector2(1440, 1080)
+	h.eq(wide._metrics()["pixel"], 11, "pixel 11")
+	wide.free()
 	h.eq(main.board.cell_for_index(0), Vector2i(0, 0), "index 0")
 	h.eq(main.board.cell_for_index(1), Vector2i(0, 1), "index 1")
 	h.eq(main.board.cell_for_index(3), Vector2i(0, 3), "index 3")
@@ -49,6 +69,10 @@ func run() -> Dictionary:
 	h.eq(main.board.index_for_cell(1, 0), 4, "cell 4")
 	h.eq(main.board.index_for_cell(7, 3), 31, "cell 31")
 	h.eq(main.state["board"].size(), 32, "dealt")
+	h.eq(main.hud._turn_label.text, "回合：尚未分邊", "panel turn")
+	h.eq(main.hud._colors_label.text, "紅方對黑方", "panel sides")
+	h.eq(main.hud._quiet_label.text.split(" ")[0], "未吃子步數", "panel quiet")
+	h.ok(not main.hud._result_label.visible, "no result line")
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")

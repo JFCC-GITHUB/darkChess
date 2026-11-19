@@ -4,6 +4,8 @@ extends Control
 # `Theme` is a native Godot class, so this preload cannot use that name.
 const BanqiTheme = preload("res://presentation/theme.gd")
 
+const Copy = preload("res://presentation/copy.gd")
+
 const _RED_GLYPHS := "帥仕相俥傌炮兵"
 const _BLACK_GLYPHS := "將士象車馬包卒"
 
@@ -16,6 +18,12 @@ var skip_fights: bool = false
 
 var _turn_label: Label
 var _colors_label: Label
+var _colors_label_2: Label
+var _turn_icon: Control
+var _colors_icon: Control
+var _colors_icon_2: Control
+var _quiet_icon: Control
+var _result_icon: Control
 var _red_tray_label: Label
 var _black_tray_label: Label
 var _quiet_label: Label
@@ -29,6 +37,7 @@ func _ready() -> void:
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.color = BanqiTheme.CREAM
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.show_behind_parent = true
 	add_child(backdrop)
 
 	var box := VBoxContainer.new()
@@ -43,27 +52,37 @@ func _ready() -> void:
 
 	_turn_label = _ink_label()
 	_colors_label = _ink_label()
+	_colors_label_2 = _ink_label()
 	_quiet_label = _ink_label()
 	_result_label = _ink_label()
+	_turn_icon = Copy.make_icon("turn_none")
+	_colors_icon = Copy.make_icon("sides_pvp")
+	_colors_icon_2 = Copy.make_icon("opponent_none")
+	_quiet_icon = Copy.make_icon("quiet")
+	_result_icon = Copy.make_icon("draw")
 	_result_label.visible = false
-	box.add_child(_turn_label)
-	box.add_child(_colors_label)
-	_red_tray_label = _tray_row(box, "Red captured: ")
-	_black_tray_label = _tray_row(box, "Black captured: ")
-	box.add_child(_quiet_label)
-	box.add_child(_result_label)
+	_result_icon.visible = false
+	box.add_child(_icon_row(_turn_icon, _turn_label))
+	var sides := _icon_row(_colors_icon, _colors_label)
+	sides.add_child(_colors_icon_2)
+	sides.add_child(_colors_label_2)
+	box.add_child(sides)
+	_red_tray_label = _tray_row(box, "tray_red")
+	_black_tray_label = _tray_row(box, "tray_black")
+	box.add_child(_icon_row(_quiet_icon, _quiet_label))
+	box.add_child(_icon_row(_result_icon, _result_label))
 
-	var undo := _cream_button("Undo")
+	var undo := _cream_button(Copy.text("undo"))
 	undo.pressed.connect(func() -> void: undo_pressed.emit())
-	box.add_child(undo)
+	box.add_child(_button_row("undo", undo))
 
-	var resign := _cream_button("Resign")
+	var resign := _cream_button(Copy.text("resign"))
 	resign.pressed.connect(func() -> void: resign_pressed.emit())
-	box.add_child(resign)
+	box.add_child(_button_row("resign", resign))
 
-	var new_match := _cream_button("New match")
+	var new_match := _cream_button(Copy.text("new_match"))
 	new_match.pressed.connect(func() -> void: new_match_pressed.emit())
-	box.add_child(new_match)
+	box.add_child(_button_row("new_match", new_match))
 
 	var skip_row := HBoxContainer.new()
 	skip_row.add_theme_constant_override("separation", 8)
@@ -74,35 +93,39 @@ func _ready() -> void:
 	_skip_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skip_mark.draw.connect(_draw_skip_mark)
 	var skip_label := _ink_label()
-	skip_label.text = "Fast/Skip Fight Animations"
+	skip_label.text = Copy.text("skip")
 	skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skip_row.add_child(_skip_mark)
+	skip_row.add_child(Copy.make_icon("skip"))
 	skip_row.add_child(skip_label)
 	box.add_child(skip_row)
 
 
 func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void:
-	var turn := str(state.get("turn", ""))
-	if turn == "":
-		_turn_label.text = "Turn: unassigned"
-	else:
-		_turn_label.text = "Turn: %s" % turn
-	_colors_label.text = _colors_line(state)
+	var turn_key := Copy.turn_id(str(state.get("turn", "")))
+	_turn_label.text = Copy.text(turn_key)
+	Copy.set_icon(_turn_icon, turn_key)
+	var sides := Copy.side_ids(state)
+	_colors_label.text = Copy.text(sides[0])
+	Copy.set_icon(_colors_icon, sides[0])
+	var two := sides.size() > 1
+	_colors_icon_2.visible = two
+	_colors_label_2.visible = two
+	if two:
+		_colors_label_2.text = Copy.text(sides[1])
+		Copy.set_icon(_colors_icon_2, sides[1])
 	_red_tray_label.text = red_tray
 	_red_tray_label.add_theme_color_override("font_color", _tray_color(red_tray))
 	_black_tray_label.text = black_tray
 	_black_tray_label.add_theme_color_override("font_color", _tray_color(black_tray))
-	_quiet_label.text = "Quiet plies: %d" % int(state.get("quiet_plies", 0))
+	_quiet_label.text = "%s %d" % [Copy.text("quiet"), int(state.get("quiet_plies", 0))]
 
-	var status := str(state.get("status", "in_progress"))
-	if status == "won":
-		_result_label.text = "%s wins" % str(state.get("winner", ""))
-		_result_label.visible = true
-	elif status == "draw":
-		_result_label.text = "Draw"
-		_result_label.visible = true
-	else:
-		_result_label.visible = false
+	var result := Copy.result_id(state)
+	_result_label.visible = result != ""
+	_result_icon.visible = result != ""
+	if result != "":
+		_result_label.text = Copy.text(result)
+		Copy.set_icon(_result_icon, result)
 
 
 func set_hud_visible(on: bool) -> void:
@@ -142,32 +165,46 @@ func _draw_skip_mark() -> void:
 		_skip_mark.draw_rect(Rect2(5, 5, box.x - 10, box.y - 10), BanqiTheme.INK)
 
 
-func _colors_line(state: Dictionary) -> String:
-	var mode := str(state.get("mode", ""))
-	var first := str(state.get("first_player_color", ""))
-	if mode == "pvc":
-		if first == "":
-			return "You: unassigned    Opponent: unassigned"
-		var opponent := "black" if first == "red" else "red"
-		return "You: %s    Opponent: %s" % [first, opponent]
-	return "Red: red    Black: black"
-
-
 func _ink_label() -> Label:
 	var label := Label.new()
 	label.add_theme_color_override("font_color", BanqiTheme.INK)
 	return label
 
 
-func _tray_row(box: VBoxContainer, caption: String) -> Label:
+func _icon_row(icon: Control, label: Label) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	row.add_child(label)
+	return row
+
+
+func _button_row(id: String, button: Button) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(Copy.make_icon(id))
+	row.add_child(button)
+	return row
+
+
+func _draw() -> void:
+	Copy.draw_ornament(self, size, 2.0)
+
+
+func _tray_row(box: VBoxContainer, caption_id: String) -> Label:
+	var stack := VBoxContainer.new()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation", 0)
 	var caption_label := _ink_label()
-	caption_label.text = caption
+	caption_label.text = Copy.text(caption_id)
 	var glyphs := _ink_label()
-	row.add_child(caption_label)
-	row.add_child(glyphs)
-	box.add_child(row)
+	glyphs.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	glyphs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_child(_icon_row(Copy.make_icon(caption_id), caption_label))
+	stack.add_child(glyphs)
+	box.add_child(stack)
 	return glyphs
 
 

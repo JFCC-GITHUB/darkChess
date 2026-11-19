@@ -169,3 +169,16 @@ Then T009 on `game/presentation/main.gd` and T010 on `game/presentation/board_vi
 **Purpose**: Show the pixel frame on the title page
 
 - [X] T015 In `game/presentation/welcome.gd`, draw the pixel frame so it stays visible on top of the cream page. The full-rect cream child is added before the parent `_draw` and covers the frame. Keep the cream page, the ink words, the red `>`, and the rule that pieces are not dealt until confirm per plan: research Decision 1 (partial)
+
+---
+
+## Phase 8: Convergence
+
+**Purpose**: Close the remaining gaps in hit testing, the title ink, the board frame, the pixel size, undo marks, and the trays
+
+- [X] T016 In `game/presentation/board_view.gd`, ignore a click that lands outside the 8 by 4 grid. `_index_at` truncates with `int()`, so at 1280 by 720 a click in the top page margin (the grid origin is y 120) returns index 0 and emits `square_pressed`. A point above or left of the grid must not select a square per FR-006 (contradicts)
+- [X] T017 In `game/presentation/welcome.gd`, draw the title words, including 暗棋, in ink `#3A2E22`. The heading is currently red `#C4232A`. Keep the blinking `>` as the red mark per FR-007 (contradicts)
+- [X] T018 In `game/presentation/board_view.gd`, keep the warmer frame `#C4A574` visible on all four sides inside the board rectangle. At 1280 by 720 the grid is 960 wide and starts at x 0, so the left frame is outside the window and the right frame is covered by the side panel per FR-003 (partial)
+- [X] T019 In `game/presentation/board_view.gd`, when the board area is larger than the 1280 by 720 case, set the pixel size to the largest integer for which the 16 by 16 mask still fits in the square cell. At a 1440 by 1080 board area the code uses 6 while 11 still fits. Keep pixel size 4 when the cell is 120 per plan: research Decision 3 (partial)
+- [X] T020 In `game/presentation/main.gd`, after undo, set `last` from the latest move still in the restored history, and clear `last` when that history is empty, so the gold corner marks match the restored wide board per spec: undo edge case (partial)
+- [X] T021 In `game/presentation/hud.gd`, keep a full captured tray inside the side panel. The tray label does not wrap, so sixteen characters plus the "Red captured: " or "Black captured: " caption extend past the panel content width (320 px minus the 16 px insets) per spec: captured-tray edge case (partial)

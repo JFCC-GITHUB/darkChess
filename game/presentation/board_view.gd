@@ -166,12 +166,35 @@ func _draw_frame(metrics: Dictionary) -> void:
 	var origin: Vector2 = metrics["origin"]
 	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
 	var t := float(pixel * 2)
-	var left := origin.x - t
-	var top := origin.y - t
-	draw_rect(Rect2(left, top, grid.x + t * 2.0, t), Theme.FRAME)
-	draw_rect(Rect2(left, origin.y + grid.y, grid.x + t * 2.0, t), Theme.FRAME)
-	draw_rect(Rect2(left, top, t, grid.y + t * 2.0), Theme.FRAME)
-	draw_rect(Rect2(origin.x + grid.x, top, t, grid.y + t * 2.0), Theme.FRAME)
+	var bars: Array[Rect2] = [
+		Rect2(origin.x - t, origin.y - t, grid.x + t * 2.0, t),
+		Rect2(origin.x - t, origin.y + grid.y, grid.x + t * 2.0, t),
+		Rect2(origin.x - t, origin.y - t, t, grid.y + t * 2.0),
+		Rect2(origin.x + grid.x, origin.y - t, t, grid.y + t * 2.0),
+	]
+	for bar in bars:
+		var x0 := maxf(bar.position.x, 0.0)
+		var y0 := maxf(bar.position.y, 0.0)
+		var x1 := minf(bar.position.x + bar.size.x, size.x)
+		var y1 := minf(bar.position.y + bar.size.y, size.y)
+		if bar.size.y <= bar.size.x:
+			if y1 - y0 < t:
+				if bar.position.y < 0.0:
+					y0 = 0.0
+					y1 = minf(t, size.y)
+				elif bar.position.y + bar.size.y > size.y:
+					y1 = size.y
+					y0 = maxf(0.0, size.y - t)
+		elif x1 - x0 < t:
+			if bar.position.x < 0.0:
+				x0 = 0.0
+				x1 = minf(t, size.x)
+			elif bar.position.x + bar.size.x > size.x:
+				x1 = size.x
+				x0 = maxf(0.0, size.x - t)
+		if x1 <= x0 or y1 <= y0:
+			continue
+		draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), Theme.FRAME)
 
 
 func _draw_grid(metrics: Dictionary) -> void:
@@ -308,11 +331,9 @@ func _metrics() -> Dictionary:
 	var raw := minf(size.x / float(VIEW_COLS), size.y / float(VIEW_ROWS))
 	var pixel := 4
 	if raw > 120.0:
-		pixel = maxi(4, int(raw / 30.0))
-	var fit := int(raw / float(_MASK_SIZE))
-	if fit < 1:
-		fit = 1
-	pixel = mini(pixel, fit)
+		pixel = int(raw / float(_MASK_SIZE))
+		if pixel < 1:
+			pixel = 1
 	var cell := floorf(raw / float(pixel)) * float(pixel)
 	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
 	var origin := (size - grid) * 0.5
@@ -331,7 +352,7 @@ func _index_at(local: Vector2) -> int:
 	var metrics := _metrics()
 	var cell: float = metrics["cell"]
 	var origin: Vector2 = metrics["origin"]
-	if cell <= 0.0:
+	if cell <= 0.0 or local.x < origin.x or local.y < origin.y:
 		return -1
 	var col := int((local.x - origin.x) / cell)
 	var row := int((local.y - origin.y) / cell)
