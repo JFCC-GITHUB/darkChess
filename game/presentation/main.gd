@@ -6,6 +6,8 @@ const BoardViewScript = preload("res://presentation/board_view.gd")
 const HudScript = preload("res://presentation/hud.gd")
 const WelcomeScript = preload("res://presentation/welcome.gd")
 const FightScript = preload("res://presentation/fights.gd")
+const AudioScript = preload("res://presentation/audio.gd")
+const OptionsScript = preload("res://presentation/options.gd")
 
 const RED := {
 	"general": "帥", "advisor": "仕", "elephant": "相", "chariot": "俥",
@@ -26,11 +28,14 @@ var match_gen := 0
 var waiting_ai := false
 var suppress_fight_end := false
 var ai_timer: Timer
+var result_played := false
 
 var welcome: Control
 var board: Control
 var hud: Control
 var fights: Control
+var audio: Node
+var options: Control
 
 func _ready() -> void:
 	layout_mode = 1
@@ -41,26 +46,36 @@ func _ready() -> void:
 	fights = FightScript.new()
 	ai_timer = Timer.new()
 	ai_timer.one_shot = true
-	for node in [board, hud, fights, welcome, ai_timer]:
+	audio = AudioScript.new()
+	options = OptionsScript.new()
+	options.setup(audio)
+	for node in [audio, board, hud, fights, welcome, ai_timer, options]:
 		add_child(node)
 	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
-	for node in [board, hud, fights, welcome]:
+	for node in [board, hud, fights, welcome, options]:
 		node.layout_mode = 1
 	_apply_layout()
 	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	welcome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	welcome.mouse_filter = Control.MOUSE_FILTER_STOP
+	options.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.square_pressed.connect(_on_square)
 	hud.undo_pressed.connect(_on_undo)
 	hud.resign_pressed.connect(_on_resign)
 	hud.new_match_pressed.connect(_on_new_match)
 	hud.skip_toggled.connect(_on_skip)
+	hud.options_pressed.connect(_on_options_pressed)
+	welcome.options_requested.connect(options.open)
+	welcome.cursor_moved.connect(func() -> void: audio.play("tick"))
+	welcome.row_confirmed.connect(func() -> void: audio.play("click"))
 	welcome.confirmed_pvp.connect(_start_pvp)
 	welcome.confirmed_pvc.connect(_start_pvc)
 	fights.finished.connect(_on_fight_finished)
 	ai_timer.timeout.connect(_start_worker)
 	welcome.open_title()
 	welcome.move_to_front()
+	options.move_to_front()
+	audio.start_music()
 	board.set_board_visible(false)
 	hud.set_hud_visible(false)
 
@@ -131,6 +146,9 @@ func _on_square(index: int) -> void:
 	if not chosen.is_empty():
 		_commit(chosen, false)
 	else:
+		var own: bool = piece != null and piece["face_up"] and piece["color"] == state["turn"]
+		if not own:
+			audio.play("refuse")
 		selected = -1
 		_paint()
 
@@ -147,7 +165,10 @@ func _commit(move: Dictionary, from_ai: bool) -> void:
 	var fight := str(applied["record"].get("fight", ""))
 	if fight != "" and applied["record"]["captured"] != null:
 		_play_fight(applied["record"], move)
-	elif not from_ai:
+		return
+	audio.play("flip" if move["kind"] == "flip" else "slide")
+	_maybe_result_sound()
+	if not from_ai:
 		_maybe_ai()
 	else:
 		_paint()
@@ -161,6 +182,7 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 	var from_sq := int(move["from"])
 	var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(str(captured["color"]))
 	var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
+	audio.play("fight")
 	fights.play(
 		str(record["fight"]),
 		board.square_center(from_sq),
@@ -172,9 +194,21 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 	)
 
 func _on_fight_finished() -> void:
+	audio.stop_fight()
 	if suppress_fight_end:
 		return
+	_maybe_result_sound()
 	_maybe_ai()
+
+## Play win or draw once per finished match, after any fight has ended.
+func _maybe_result_sound() -> void:
+	if state.is_empty() or result_played:
+		return
+	var status := str(state.get("status", "in_progress"))
+	if status != "won" and status != "draw":
+		return
+	result_played = true
+	audio.play("win" if status == "won" else "draw")
 
 func _maybe_ai() -> void:
 	if state.is_empty() or welcome.is_open():
@@ -213,7 +247,9 @@ func _on_undo() -> void:
 			next = second
 	state = next
 	selected = -1
+	result_played = false
 	last = _last_squares(next)
+	audio.play("undo")
 	_paint()
 
 func _last_squares(match_state: Dictionary) -> Array:
@@ -230,14 +266,27 @@ func _on_resign() -> void:
 	if state["mode"] == "pvc" and str(state.get("first_player_color", "")) != "":
 		color = str(state["first_player_color"])
 	state = Match.resign(state, color)
+	audio.play("resign")
 	_paint()
+	if str(state.get("status", "")) == "won" and not result_played:
+		result_played = true
+		var gen := match_gen
+		get_tree().create_timer(0.45).timeout.connect(func() -> void:
+			if gen == match_gen:
+				audio.play("win"))
 
 func _on_new_match() -> void:
+	audio.play("click")
 	_drop_to_title()
+
+func _on_options_pressed() -> void:
+	audio.play("click")
+	options.open()
 
 func _on_skip(on: bool) -> void:
 	if on:
 		fights.skip_now()
+		audio.stop_fight()
 
 func _start_pvp() -> void:
 	_begin({"seed": _seed(), "mode": "pvp"})
@@ -252,6 +301,7 @@ func _begin(options: Dictionary) -> void:
 		fights.abort()
 	suppress_fight_end = false
 	state = Match.new_match(options)
+	result_played = false
 	selected = -1
 	last = []
 	welcome.hide()

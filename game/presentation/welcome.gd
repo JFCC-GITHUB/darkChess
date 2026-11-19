@@ -3,10 +3,13 @@ extends Control
 
 signal confirmed_pvp
 signal confirmed_pvc(difficulty: String)
+signal options_requested
+signal cursor_moved
+signal row_confirmed
 
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
-const _TITLE_ROWS: PackedStringArray = ["two_players", "computer"]
+const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "sound_options"]
 const _STRENGTH_ROWS: PackedStringArray = ["casual", "standard", "challenging", "back"]
 const _DIFFICULTIES: PackedStringArray = ["casual", "standard", "challenging"]
 
@@ -189,12 +192,16 @@ func _move(delta: int) -> void:
 	_index = next
 	_blink_on = true
 	_paint_markers()
+	cursor_moved.emit()
 
 
 func _confirm() -> void:
+	row_confirmed.emit()
 	if _list == "title":
 		if _index == 0:
 			confirmed_pvp.emit()
+		elif _index == 2:
+			options_requested.emit()
 		else:
 			_list = "strength"
 			_index = 0

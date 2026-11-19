@@ -33,6 +33,12 @@ const PHRASES := {
 	"resign": "認輸",
 	"new_match": "新局",
 	"skip": "加快或略過戰鬥",
+	"sound_options": "聲音設定",
+	"music": "音樂",
+	"music_level": "音樂音量",
+	"effects": "音效",
+	"effects_level": "音效音量",
+	"mute_all": "全部靜音",
 }
 
 ## 8x8 shapes, doubled to 16x16. x = the icon tint, i = ink, r = red, k = black, b = blue-gray.
@@ -54,6 +60,11 @@ const _SHAPES := {
 	"monitor": ["bbbbbbbb", "biiiiiib", "biiiiiib", "biiiiiib", "bbbbbbbb", "...bb...", "..bbbb..", "bbbbbbbb"],
 	"smile": ["..xxxx..", ".x....x.", "x.x..x.x", "x......x", "x.x..x.x", "x..xx..x", ".x....x.", "..xxxx.."],
 	"bars": ["......xx", "......xx", "...xx.xx", "...xx.xx", "xx.xx.xx", "xx.xx.xx", "xxxxxxxx", "........"],
+	"speaker": ["...x....", "..xx.x..", "xxxx..x.", "xxxx..x.", "xxxx..x.", "..xx.x..", "...x....", "........"],
+	"note": ["...xxxx.", "...x..x.", "...x..x.", "...x....", "xx.x....", "xxxx....", ".xx.....", "........"],
+	"burst": ["x..x..x.", ".x.x.x..", "..xxx...", "xxxxxxx.", "..xxx...", ".x.x.x..", "x..x..x.", "........"],
+	"steps": ["......x.", "......x.", ".....xx.", "....xxx.", "...xxxx.", "..xxxxx.", ".xxxxxx.", "xxxxxxx."],
+	"muted": ["...x....", "..xx.x.x", "xxxx..x.", "xxxx.x.x", "xxxx....", "..xx....", "...x....", "........"],
 	"star": ["...xx...", "...xx...", "xxxxxxxx", ".xxxxxx.", "..xxxx..", ".xx..xx.", "xx....xx", "........"],
 }
 
@@ -85,6 +96,12 @@ const _ICONS := {
 	"resign": ["cross", "r"],
 	"new_match": ["plus", "k"],
 	"skip": ["skip", "b"],
+	"sound_options": ["speaker", "i"],
+	"music": ["note", "r"],
+	"music_level": ["steps", "b"],
+	"effects": ["burst", "k"],
+	"effects_level": ["steps", "r"],
+	"mute_all": ["muted", "r"],
 }
 
 static var _mask_cache: Dictionary = {}

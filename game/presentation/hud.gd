@@ -13,6 +13,7 @@ signal undo_pressed
 signal resign_pressed
 signal new_match_pressed
 signal skip_toggled(on: bool)
+signal options_pressed
 
 var skip_fights: bool = false
 
@@ -83,6 +84,10 @@ func _ready() -> void:
 	var new_match := _cream_button(Copy.text("new_match"))
 	new_match.pressed.connect(func() -> void: new_match_pressed.emit())
 	box.add_child(_button_row("new_match", new_match))
+
+	var sound := _cream_button(Copy.text("sound_options"))
+	sound.pressed.connect(func() -> void: options_pressed.emit())
+	box.add_child(_button_row("sound_options", sound))
 
 	var skip_row := HBoxContainer.new()
 	skip_row.add_theme_constant_override("separation", 8)
