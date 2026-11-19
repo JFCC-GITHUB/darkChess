@@ -184,3 +184,9 @@ Then T013 and T014 through T017.
 - Do not store a sound name or an option in the match dictionary or the board string
 - The headless run uses the dummy audio driver, so it checks state only; listening is T017
 - Commit after each task or after the parallel wave
+
+## Phase 7: Convergence
+
+- [ ] T018 MEDIUM: In `game/presentation/audio.gd`, emit a `sound_played(name)` signal at the top of `play`. In `game/tests/flow_test.gd`, record it and assert that, in a two-player match, flipping plays `flip` once, picking an illegal destination with a piece selected plays `refuse` once and leaves the match dictionary equal to a copy taken before, `_on_undo` plays `undo` and no other sound, and `_on_resign` plays `resign` per US1/AC1, AC4, AC5, T014 (partial)
+- [ ] T019 LOW: In `game/presentation/main.gd`, rename the `options` parameter of `_begin` (it hides the `options` overlay member inside that function) and update its two callers' arguments if needed, so the overlay member is not shadowed per plan: source layout (unrequested)
+- [ ] T020 LOW: In `game/tests/flow_test.gd`, free the `main` node and the extra `Audio` nodes with `free()` before returning, so the headless run no longer prints "2 ObjectDB instances were leaked at exit", and confirm the suite still prints `failed 0` per plan: Testing (partial)
