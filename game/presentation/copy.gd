@@ -1,0 +1,215 @@
+extends RefCounted
+
+## Traditional Chinese phrases, the display map, and 16x16 pixel icon masks.
+## Presentation only: nothing here is stored in the match dictionary or board string.
+
+const Colors = preload("res://presentation/theme.gd")
+
+const PHRASES := {
+	"title": "暗棋",
+	"two_players": "兩人對弈",
+	"computer": "對電腦",
+	"casual": "休閒",
+	"standard": "標準",
+	"challenging": "挑戰",
+	"back": "返回",
+	"turn_none": "回合：尚未分邊",
+	"turn_red": "回合：紅方",
+	"turn_black": "回合：黑方",
+	"sides_pvp": "紅方對黑方",
+	"you_none": "你：尚未分邊",
+	"opponent_none": "對手：尚未分邊",
+	"you_red": "你：紅方",
+	"you_black": "你：黑方",
+	"opponent_red": "對手：紅方",
+	"opponent_black": "對手：黑方",
+	"tray_red": "紅方吃子",
+	"tray_black": "黑方吃子",
+	"quiet": "未吃子步數",
+	"win_red": "紅方勝",
+	"win_black": "黑方勝",
+	"draw": "和棋",
+	"undo": "悔棋",
+	"resign": "認輸",
+	"new_match": "新局",
+	"skip": "加快或略過戰鬥",
+}
+
+## 8x8 shapes, doubled to 16x16. x = the icon tint, i = ink, r = red, k = black, b = blue-gray.
+const _SHAPES := {
+	"flag": ["xxxx....", "xxxxx...", "xxxx....", "x.......", "x.......", "x.......", "x.......", "xxx....."],
+	"person": ["..xxxx..", "..xxxx..", "..xxxx..", "...xx...", ".xxxxxx.", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"],
+	"rival": ["..xxxx..", "..x..x..", "..xxxx..", "...xx...", ".xxxxxx.", "x.xxxx.x", "x.xxxx.x", "xxx..xxx"],
+	"tray": ["x......x", "x......x", "x......x", "x......x", "xx....xx", ".xxxxxx.", "..xxxx..", "........"],
+	"crown": ["x..xx..x", "xx.xx.xx", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx", "iiiiiiii", "........"],
+	"equals": ["........", "xxxxxxxx", "xxxxxxxx", "........", "........", "xxxxxxxx", "xxxxxxxx", "........"],
+	"hourglass": ["xxxxxxxx", ".x....x.", "..x..x..", "...xx...", "...xx...", "..x..x..", ".x.xx.x.", "xxxxxxxx"],
+	"undo": ["...x....", "..xx....", ".xxxxxx.", "xxxxxxxx", ".xxxxxx.", "..xx....", "...x....", "........"],
+	"back": ["......x.", "......x.", "..x...x.", ".xx...x.", "xxxxxxx.", ".xx.....", "..x.....", "........"],
+	"cross": ["xx....xx", "xxx..xxx", ".xxxxxx.", "..xxxx..", "..xxxx..", ".xxxxxx.", "xxx..xxx", "xx....xx"],
+	"plus": ["...xx...", "...xx...", "...xx...", "xxxxxxxx", "xxxxxxxx", "...xx...", "...xx...", "...xx..."],
+	"skip": ["x..x....", "xx.xx...", "xxxxxx..", "xxxxxxx.", "xxxxxx..", "xx.xx...", "x..x....", "........"],
+	"pair": [".r....k.", "rrr..kkk", ".r....k.", "rrr..kkk", "rrr..kkk", "r.r..k.k", "r.r..k.k", "........"],
+	"halves": ["rrr..kkk", "rrr..kkk", "rrr..kkk", "rrr..kkk", "rrr..kkk", "rrr..kkk", "rr....kk", "........"],
+	"monitor": ["bbbbbbbb", "biiiiiib", "biiiiiib", "biiiiiib", "bbbbbbbb", "...bb...", "..bbbb..", "bbbbbbbb"],
+	"smile": ["..xxxx..", ".x....x.", "x.x..x.x", "x......x", "x.x..x.x", "x..xx..x", ".x....x.", "..xxxx.."],
+	"bars": ["......xx", "......xx", "...xx.xx", "...xx.xx", "xx.xx.xx", "xx.xx.xx", "xxxxxxxx", "........"],
+	"star": ["...xx...", "...xx...", "xxxxxxxx", ".xxxxxx.", "..xxxx..", ".xx..xx.", "xx....xx", "........"],
+}
+
+## Icon id -> [shape, tint]. Every phrase id except `title` has one.
+const _ICONS := {
+	"two_players": ["pair", ""],
+	"computer": ["monitor", ""],
+	"casual": ["smile", "b"],
+	"standard": ["bars", "i"],
+	"challenging": ["star", "r"],
+	"back": ["back", "i"],
+	"turn_none": ["flag", "b"],
+	"turn_red": ["flag", "r"],
+	"turn_black": ["flag", "k"],
+	"sides_pvp": ["halves", ""],
+	"you_none": ["person", "b"],
+	"opponent_none": ["rival", "b"],
+	"you_red": ["person", "r"],
+	"you_black": ["person", "k"],
+	"opponent_red": ["rival", "r"],
+	"opponent_black": ["rival", "k"],
+	"tray_red": ["tray", "r"],
+	"tray_black": ["tray", "k"],
+	"quiet": ["hourglass", "b"],
+	"win_red": ["crown", "r"],
+	"win_black": ["crown", "k"],
+	"draw": ["equals", "b"],
+	"undo": ["undo", "i"],
+	"resign": ["cross", "r"],
+	"new_match": ["plus", "k"],
+	"skip": ["skip", "b"],
+}
+
+static var _mask_cache: Dictionary = {}
+
+
+static func text(id: String) -> String:
+	return str(PHRASES.get(id, ""))
+
+
+static func icon_ids() -> PackedStringArray:
+	return PackedStringArray(_ICONS.keys())
+
+
+## Display map: turn value -> phrase id.
+static func turn_id(turn: String) -> String:
+	if turn == "red":
+		return "turn_red"
+	if turn == "black":
+		return "turn_black"
+	return "turn_none"
+
+
+## Display map: side line phrase ids for a match state (one for pvp, two for pvc).
+static func side_ids(state: Dictionary) -> PackedStringArray:
+	if str(state.get("mode", "")) == "pvc":
+		var first := str(state.get("first_player_color", ""))
+		if first == "red":
+			return PackedStringArray(["you_red", "opponent_black"])
+		if first == "black":
+			return PackedStringArray(["you_black", "opponent_red"])
+		return PackedStringArray(["you_none", "opponent_none"])
+	return PackedStringArray(["sides_pvp"])
+
+
+## Display map: result phrase id, or "" while the match is in progress.
+static func result_id(state: Dictionary) -> String:
+	var status := str(state.get("status", "in_progress"))
+	if status == "won":
+		return "win_black" if str(state.get("winner", "")) == "black" else "win_red"
+	if status == "draw":
+		return "draw"
+	return ""
+
+
+## The 16x16 mask for an icon id: 16 rows of 16 chars ('.' = empty). Empty for an unknown id.
+static func mask(id: String) -> PackedStringArray:
+	if _mask_cache.has(id):
+		return _mask_cache[id]
+	var rows := PackedStringArray()
+	if _ICONS.has(id):
+		var spec: Array = _ICONS[id]
+		var tint := str(spec[1])
+		for row in _SHAPES[spec[0]]:
+			var line := ""
+			for ch in str(row):
+				var c := ch
+				if c == "x":
+					c = tint
+				line += c + c
+			rows.append(line)
+			rows.append(line)
+	_mask_cache[id] = rows
+	return rows
+
+
+static func _color(ch: String) -> Color:
+	match ch:
+		"i":
+			return Colors.INK
+		"r":
+			return Colors.RED
+		"k":
+			return Colors.BLACK
+		"b":
+			return Colors.HIDDEN
+	return Color(0, 0, 0, 0)
+
+
+## Paint a mask into a rectangle with filled rectangles only. Unknown id draws nothing.
+static func draw_icon(canvas: CanvasItem, id: String, rect: Rect2) -> void:
+	var rows := mask(id)
+	if rows.is_empty():
+		return
+	var px := maxi(1, int(minf(rect.size.x, rect.size.y) / 16.0))
+	var origin := rect.position + Vector2(
+		floorf((rect.size.x - px * 16.0) / 2.0), floorf((rect.size.y - px * 16.0) / 2.0))
+	for y in rows.size():
+		var line := rows[y]
+		var x := 0
+		while x < line.length():
+			var ch := line.substr(x, 1)
+			if ch == ".":
+				x += 1
+				continue
+			var start := x
+			while x < line.length() and line.substr(x, 1) == ch:
+				x += 1
+			canvas.draw_rect(Rect2(origin + Vector2(start * px, y * px), Vector2((x - start) * px, px)), _color(ch))
+
+
+## A mouse-ignoring square control that draws an icon. Change it later with set_icon.
+static func make_icon(id: String, pixel: int = 2) -> Control:
+	var control := Control.new()
+	control.custom_minimum_size = Vector2(16 * pixel, 16 * pixel)
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	control.set_meta("icon_id", id)
+	control.draw.connect(func() -> void:
+		draw_icon(control, str(control.get_meta("icon_id", "")), Rect2(Vector2.ZERO, control.size)))
+	return control
+
+
+static func set_icon(control: Control, id: String) -> void:
+	control.set_meta("icon_id", id)
+	control.queue_redraw()
+
+
+## Four corner clusters of ink and red blocks, `inset` pixels in from each corner.
+static func draw_ornament(canvas: CanvasItem, size: Vector2, inset: float, block: float = 4.0) -> void:
+	if size.x < (inset + block * 3.0) * 2.0 or size.y < (inset + block * 3.0) * 2.0:
+		return
+	for corner in 4:
+		var fx := -1.0 if corner % 2 == 1 else 1.0
+		var fy := -1.0 if corner >= 2 else 1.0
+		var ox := inset if fx > 0 else size.x - inset - block
+		var oy := inset if fy > 0 else size.y - inset - block
+		canvas.draw_rect(Rect2(ox, oy, block, block), Colors.RED)
+		canvas.draw_rect(Rect2(ox + fx * block, oy, block, block), Colors.INK)
+		canvas.draw_rect(Rect2(ox, oy + fy * block, block, block), Colors.INK)

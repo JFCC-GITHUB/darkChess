@@ -213,7 +213,15 @@ func _on_undo() -> void:
 			next = second
 	state = next
 	selected = -1
+	last = _last_squares(next)
 	_paint()
+
+func _last_squares(match_state: Dictionary) -> Array:
+	var history: Array = match_state["history"]
+	if history.is_empty():
+		return []
+	var move: Dictionary = history[history.size() - 1]["move"]
+	return [int(move["square"])] if move["kind"] == "flip" else [int(move["from"]), int(move["to"])]
 
 func _on_resign() -> void:
 	if state.is_empty() or str(state.get("turn", "")) == "":
