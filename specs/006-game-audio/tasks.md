@@ -198,3 +198,7 @@ Then T013 and T014 through T017.
 - [X] T023 LOW: In `game/presentation/main.gd`, make `_on_resign` stop a running fight sound (call `audio.stop_fight()` and abort the fight picture, or return while `_busy()`), so 認輸 pressed mid-fight does not layer `resign` and `win` over the fight sound, per FR-002 and FR-003 (partial)
 - [X] T024 LOW: In `game/presentation/options.gd`, make a click on a level row's caption or icon step that level with `_activate()`, while the `-` and `+` labels keep nudging by one, so every click on a row changes it, per contracts/sound.md Options overlay (partial)
 - [X] T025 LOW: In `game/presentation/copy.gd`, give `effects_level` its own 8 by 8 shape instead of the `steps` shape shared with `music_level`, so the two level icons differ in silhouette and not only in tint, and keep all 32 masks distinct, per FR-010 and contracts/sound.md New icons (partial)
+
+## Phase 9: Convergence
+
+- [ ] T026 LOW: In `game/presentation/main.gd`, stop a second `win` sound when 認輸, 悔棋, and 認輸 are pressed again inside 0.45 s (two live timers both pass the `_play_resign_win` check): keep a `resign_token` counter that `_on_resign` and `_on_undo` both increment, bind the current value to the timer, and play `win` only when it still matches and the status is `won`. In `game/tests/flow_test.gd`, call resign, undo, resign, then fire the first timer's callback and assert no `win` plays, per spec Edge Cases (a sound never plays after its action is gone; 悔棋 plays only its own sound) (partial)
