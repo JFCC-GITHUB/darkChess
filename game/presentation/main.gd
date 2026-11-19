@@ -294,13 +294,13 @@ func _start_pvp() -> void:
 func _start_pvc(difficulty: String) -> void:
 	_begin({"seed": _seed(), "mode": "pvc", "ai_difficulty": difficulty})
 
-func _begin(options: Dictionary) -> void:
+func _begin(settings: Dictionary) -> void:
 	suppress_fight_end = true
 	_cancel_worker()
 	if fights.playing:
 		fights.abort()
 	suppress_fight_end = false
-	state = Match.new_match(options)
+	state = Match.new_match(settings)
 	result_played = false
 	selected = -1
 	last = []

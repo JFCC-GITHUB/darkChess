@@ -12,6 +12,8 @@ const EFFECTS_BUS := "Effects"
 const POOL_SIZE := 4
 const MAX_LEVEL := 10
 
+signal sound_played(sound: String)
+
 var config_path: String = DEFAULT_CONFIG
 var music_on: bool = true
 var effects_on: bool = true
@@ -131,6 +133,7 @@ func apply_options() -> void:
 
 ## Play an effect by name. Returns false when it is not ready or unknown. Never raises.
 func play(sound: String) -> bool:
+	sound_played.emit(sound)
 	var stream = _streams.get(sound)
 	if stream == null:
 		return false

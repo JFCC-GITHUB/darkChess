@@ -104,6 +104,50 @@ func run() -> Dictionary:
 	main.hud.show_match({"mode": "pvp", "turn": "red", "status": "in_progress"}, "", "")
 	h.ok(not main.hud._colors_row_2.visible, "pvp hides second side row")
 	h.ok(not main.hud._result_label.visible, "result hidden again")
+	var played: Array = []
+	main.audio.sound_played.connect(func(sound: String) -> void: played.append(sound))
+	main._on_square(0)
+	h.eq(played, ["flip"], "flip plays flip")
+	var own := -1
+	var target := -1
+	for i in range(1, 32):
+		var board: Array = main.state["board"]
+		var turn := str(main.state["turn"])
+		own = -1
+		target = -1
+		for j in 32:
+			var piece = board[j]
+			if piece == null or not piece["face_up"]:
+				continue
+			if piece["color"] == turn and own < 0:
+				own = j
+			elif piece["color"] != turn and target < 0:
+				target = j
+		if own >= 0 and target >= 0:
+			var reachable := false
+			for move in main.Match.legal_moves(main.state):
+				if str(move["kind"]) != "flip" and int(move["from"]) == own and int(move["to"]) == target:
+					reachable = true
+			if not reachable:
+				break
+		own = -1
+		target = -1
+		main._on_square(i)
+	h.ok(own >= 0 and target >= 0, "found a refusable pick")
+	main._on_square(own)
+	h.eq(main.selected, own, "piece selected")
+	var snap: Dictionary = main.state.duplicate(true)
+	played.clear()
+	main._on_square(target)
+	h.eq(played, ["refuse"], "illegal pick plays refuse")
+	h.eq(main.state, snap, "refused pick leaves the match unchanged")
+	played.clear()
+	main._on_undo()
+	h.eq(played, ["undo"], "undo plays only undo")
+	played.clear()
+	main._on_resign()
+	h.eq(played, ["resign"], "resign plays resign")
+	main.match_gen += 1
 	var before: Dictionary = main.state.duplicate(true)
 	main.options.open()
 	h.ok(main.options.is_open(), "options open")
@@ -161,10 +205,10 @@ func run() -> Dictionary:
 	h.eq([reload.music_on, reload.effects_on, reload.music_level, reload.effects_level, reload.mute_all],
 		[true, true, 4, 7, false], "missing record gives defaults")
 	reload.free()
-	tone.queue_free()
+	tone.free()
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")
 	h.ok(not main.board.visible, "board hidden again")
-	main.queue_free()
+	main.free()
 	return h.report()
