@@ -215,6 +215,8 @@ func _tray_row(box: VBoxContainer, caption_id: String) -> Label:
 func _cream_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
+	# Keys belong to the board, the title, and the sound overlay, never to a focused button.
+	button.focus_mode = Control.FOCUS_NONE
 	var style := StyleBoxFlat.new()
 	style.bg_color = BanqiTheme.CREAM
 	style.border_color = BanqiTheme.INK

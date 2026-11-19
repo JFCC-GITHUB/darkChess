@@ -148,6 +148,17 @@ func run() -> Dictionary:
 	main._on_resign()
 	h.eq(played, ["resign"], "resign plays resign")
 	main.match_gen += 1
+	var buttons: Array = main.hud.find_children("*", "Button", true, false)
+	h.ok(buttons.size() >= 4, "panel buttons found")
+	for button in buttons:
+		h.eq(button.focus_mode, Control.FOCUS_NONE, "panel button takes no focus")
+	main._on_options_pressed()
+	h.ok(main.options.is_open(), "panel button opens the overlay")
+	h.ok(main.get_viewport().gui_get_focus_owner() == null, "no control holds focus under the overlay")
+	for i in 5:
+		main.options.on_key(KEY_DOWN)
+	main.options.on_key(KEY_ENTER)
+	h.ok(not main.options.is_open(), "enter on the back row closes the overlay")
 	var before: Dictionary = main.state.duplicate(true)
 	main.options.open()
 	h.ok(main.options.is_open(), "options open")

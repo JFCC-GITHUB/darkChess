@@ -105,6 +105,8 @@ func _gui_input(event: InputEvent) -> void:
 				_adjust(-1)
 			elif _plus[hit].get_global_rect().has_point(mouse.global_position):
 				_adjust(1)
+			else:
+				_activate()
 		else:
 			_activate()
 		refresh()
