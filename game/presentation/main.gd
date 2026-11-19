@@ -262,6 +262,7 @@ func _last_squares(match_state: Dictionary) -> Array:
 func _on_resign() -> void:
 	if state.is_empty() or str(state.get("turn", "")) == "":
 		return
+	audio.stop_fight()
 	var color := str(state["turn"])
 	if state["mode"] == "pvc" and str(state.get("first_player_color", "")) != "":
 		color = str(state["first_player_color"])
@@ -271,9 +272,11 @@ func _on_resign() -> void:
 	if str(state.get("status", "")) == "won" and not result_played:
 		result_played = true
 		var gen := match_gen
-		get_tree().create_timer(0.45).timeout.connect(func() -> void:
-			if gen == match_gen:
-				audio.play("win"))
+		get_tree().create_timer(0.45).timeout.connect(_play_resign_win.bind(gen))
+
+func _play_resign_win(gen: int) -> void:
+	if gen == match_gen and str(state.get("status", "")) == "won":
+		audio.play("win")
 
 func _on_new_match() -> void:
 	audio.play("click")
