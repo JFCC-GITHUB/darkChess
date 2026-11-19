@@ -1,6 +1,8 @@
 # CodeGraph index (derived cache, regenerated locally)
 .codegraph/
-
+.grok/
+.claude/
+.specify/
 node_modules/
 dist/
 build/

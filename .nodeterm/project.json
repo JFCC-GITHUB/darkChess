@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "rev": 125,
-  "savedAt": "2026-11-11T13:01:06.078Z",
+  "rev": 241,
+  "savedAt": "2026-11-19T13:27:48.239Z",
   "id": "project-ntuoaz",
   "name": "03_chess",
   "color": "#0a84ff",
   "viewport": {
-    "x": 361.03499320020103,
-    "y": 285.8576993396608,
+    "x": 531.8495482552277,
+    "y": 144.0937341967569,
     "zoom": 1
   },
   "nodes": [
@@ -16,13 +16,13 @@
       "kind": "terminal",
       "position": {
         "x": 383.09542028985516,
-        "y": 16.25240579710146
+        "y": -35.81281083521138
       },
       "size": {
         "width": 762,
-        "height": 522
+        "height": 521
       },
-      "title": "Plan one-script GDScript Banqi migration",
+      "title": "Wide board converge and Taiwan menu spec",
       "titleAuto": true,
       "color": "#64748b",
       "group": null,
@@ -33,31 +33,35 @@
       "agentSessionId": "94c62d91-26d2-4cd0-a667-7ac381f41529"
     },
     {
-      "id": "dino-mwc3p5uq-e2d8e276",
-      "kind": "dino",
-      "position": {
-        "x": 415.64501906543,
-        "y": -205.85769933966083
-      },
-      "size": {
-        "width": 600,
-        "height": 200
-      },
-      "title": "Dino",
-      "color": "#a2a2a2",
-      "group": null,
-      "highScore": 0
-    },
-    {
-      "id": "term-mwc4n5mi-32b188d8",
+      "id": "term-mwnk06vj-f550e4cc",
       "kind": "terminal",
       "position": {
-        "x": -281.03499320020103,
-        "y": 20.17854290606357
+        "x": 1182.4597005509831,
+        "y": -56.91204803526198
       },
       "size": {
-        "width": 654,
-        "height": 516
+        "width": 655,
+        "height": 513
+      },
+      "title": "Ponytail codegraph setup",
+      "titleAuto": true,
+      "color": "#d97757",
+      "group": null,
+      "tags": [],
+      "cwd": ".",
+      "agentId": "claude",
+      "agentSessionId": "6195a54c-2418-49a1-8faa-7947b8d99b5d"
+    },
+    {
+      "id": "term-mwnl4vcn-459b3028",
+      "kind": "terminal",
+      "position": {
+        "x": -451.84954825522766,
+        "y": -64.09373419675691
+      },
+      "size": {
+        "width": 640,
+        "height": 440
       },
       "title": "Terminal 3",
       "color": "#ffd60a",
@@ -67,5 +71,6 @@
     }
   ],
   "bridges": [],
-  "ropes": []
+  "ropes": [],
+  "dinoHighScore": 1442
 }
