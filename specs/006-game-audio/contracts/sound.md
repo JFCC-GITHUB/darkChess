@@ -54,11 +54,11 @@ All Traditional Chinese as written in Taiwan. The 27 phrases from `specs/005-tai
 | effects_level | 音效音量 | Overlay row 4 |
 | mute_all | 全部靜音 | Overlay row 5 |
 
-`back` (返回) is reused for row 6. That makes 5 new ids and 32 phrases in all. The 開 and 關 states are shown by the box mark, not by a word.
+`back` (返回) is reused for row 6. That makes 6 new ids and 33 phrases in all. The 開 and 關 states are shown by the box mark, not by a word.
 
 ## New icons
 
-Every new id has its own 16×16 mask in `copy.gd`, in ink, red, black, and blue-gray, distinct from the 26 existing masks. That makes 5 new icons and 31 in all. `back` reuses its existing icon. An unknown id draws nothing.
+Every new id has its own 16×16 mask in `copy.gd`, in ink, red, black, and blue-gray, distinct from the 26 existing masks. That makes 6 new icons and 32 in all. `back` reuses its existing icon. An unknown id draws nothing.
 
 ## Order of the title rows
 

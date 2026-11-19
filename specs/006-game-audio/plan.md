@@ -28,7 +28,7 @@ Add ten short sound effects, one looping background tune, and a sound options ov
 
 **Constraints**: Do not edit `game/engine/`, `board_view.gd`, or `fights.gd`. No audio file, no import step, no network. A sound that cannot play leaves the game silent and working. An unreadable `sound.cfg` falls back to the defaults. A new word is Traditional Chinese with its own pixel icon.
 
-**Scale/Scope**: 10 sound effects, 1 music loop, 1 overlay, 5 saved options, 5 new phrases, 5 new icons (music_level and effects_level share one level icon each), 1 new title row, 1 new panel button.
+**Scale/Scope**: 10 sound effects, 1 music loop, 1 overlay, 5 saved options, 6 new phrases, 6 new icons, 1 new title row, 1 new panel button.
 
 ## Constitution Check
 
@@ -66,7 +66,8 @@ game/
 ├── engine/                      # unchanged
 ├── presentation/
 │   ├── theme.gd                 # unchanged colors
-│   ├── copy.gd                  # + 5 phrases, + 5 icon masks (sound options, music, effects, level, mute)
+│   ├── copy.gd                  # + 6 phrases, + 6 icon masks (sound options, music, music level, effects, effects level, mute)
+│   ├── synth.gd                 # NEW: makes the 10 effect buffers and the music loop from code
 │   ├── audio.gd                 # NEW: sound table, music loop, buses, options, save and load
 │   ├── options.gd               # NEW: sound options overlay (toggles, levels, 全部靜音, 返回)
 │   ├── welcome.gd               # + 聲音設定 row, + cursor_moved and row_confirmed signals

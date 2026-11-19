@@ -46,6 +46,6 @@
 
 ## Decision 8: What the headless run checks
 
-- **Decision**: Extend the flow test. It checks that the sound table has the ten names and that each buffer is not empty, that the music loops, the defaults, a save and load round trip through a temporary path, level and mute effects on the bus, an out-of-range record is clamped, and that opening the overlay, and a refused move, leave the match dictionary equal to a copy taken before. The title now has three rows and the phrase and icon counts become 32 and 31, so the existing index and count checks change. The rule suite still exits 0. Listening is part of the quickstart, not the headless run.
+- **Decision**: Extend the flow test. It checks that the sound table has the ten names and that each buffer is not empty, that the music loops, the defaults, a save and load round trip through a temporary path, level and mute effects on the bus, an out-of-range record is clamped, and that opening the overlay, and a refused move, leave the match dictionary equal to a copy taken before. The title now has three rows and the phrase and icon counts become 33 and 32, so the existing index and count checks change. The rule suite still exits 0. Listening is part of the quickstart, not the headless run.
 - **Rationale**: Wrong state or a changed match would ship while every rule test passed. The headless run cannot hear, so it checks the state that decides what is heard.
 - **Alternatives considered**: Record the output and compare waveforms. The headless driver has no output, and by-ear tuning is the point.
