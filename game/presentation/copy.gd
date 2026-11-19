@@ -64,6 +64,7 @@ const _SHAPES := {
 	"note": ["...xxxx.", "...x..x.", "...x..x.", "...x....", "xx.x....", "xxxx....", ".xx.....", "........"],
 	"burst": ["x..x..x.", ".x.x.x..", "..xxx...", "xxxxxxx.", "..xxx...", ".x.x.x..", "x..x..x.", "........"],
 	"steps": ["......x.", "......x.", ".....xx.", "....xxx.", "...xxxx.", "..xxxxx.", ".xxxxxx.", "xxxxxxx."],
+	"eq_bars": ["x.......", "x...x...", "x...x...", "x.x.x...", "x.x.x.x.", "xxx.x.x.", "xxx.xxx.", "xxxxxxx."],
 	"muted": ["...x....", "..xx.x.x", "xxxx..x.", "xxxx.x.x", "xxxx....", "..xx....", "...x....", "........"],
 	"star": ["...xx...", "...xx...", "xxxxxxxx", ".xxxxxx.", "..xxxx..", ".xx..xx.", "xx....xx", "........"],
 }
@@ -100,7 +101,7 @@ const _ICONS := {
 	"music": ["note", "r"],
 	"music_level": ["steps", "b"],
 	"effects": ["burst", "k"],
-	"effects_level": ["steps", "r"],
+	"effects_level": ["eq_bars", "r"],
 	"mute_all": ["muted", "r"],
 }
 
