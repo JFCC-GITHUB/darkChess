@@ -1,0 +1,12 @@
+{
+  "frame_size": [24, 32],
+  "ranks": ["general", "advisor", "elephant", "chariot", "horse", "cannon", "soldier"],
+  "sides": ["red", "black"],
+  "clips": {
+    "idle":   {"frames": 4, "fps": 6,  "loop": true},
+    "attack": {"frames": 6, "fps": 12, "loop": false},
+    "hurt":   {"frames": 2, "fps": 8,  "loop": false},
+    "death":  {"frames": 4, "fps": 8,  "loop": false}
+  },
+  "file_pattern": "{rank}_{side}_{clip}.png"
+}
