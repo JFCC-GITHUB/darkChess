@@ -2,4 +2,4 @@
 # Open the Banqi window.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
-exec godot --path game
+exec godot --path game -- "$@"

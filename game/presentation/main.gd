@@ -71,6 +71,7 @@ func _ready() -> void:
 	welcome.confirmed_pvp.connect(_start_pvp)
 	welcome.confirmed_pvc.connect(_start_pvc)
 	fights.finished.connect(_on_fight_finished)
+	fights.cue.connect(func(name: String) -> void: audio.play(name))
 	ai_timer.timeout.connect(_start_worker)
 	welcome.open_title()
 	welcome.move_to_front()
@@ -78,6 +79,8 @@ func _ready() -> void:
 	audio.start_music()
 	board.set_board_visible(false)
 	hud.set_hud_visible(false)
+	if "--fighter-demo" in OS.get_cmdline_user_args():
+		_start_fighter_demo()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and board != null:
@@ -182,7 +185,6 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 	var from_sq := int(move["from"])
 	var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(str(captured["color"]))
 	var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
-	audio.play("fight")
 	fights.play(
 		str(record["fight"]),
 		board.square_center(from_sq),
@@ -191,7 +193,43 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 		glyph,
 		ink,
 		hud.skip_fights,
+		_fighter(state["board"][to_sq]),
+		_fighter(captured),
 	)
+	if not fights.uses_cues():
+		audio.play("fight")
+
+## Launch option `./play --fighter-demo`: loops General-vs-General fights on an empty-looking
+## board so the staged fight can be judged without playing a match.
+func _start_fighter_demo() -> void:
+	_start_pvp()
+	var timer := Timer.new()
+	timer.wait_time = 3.5
+	add_child(timer)
+	# Fight kind, attacker rank, defender rank; sides alternate every round.
+	var cycle := [["royal", "general", "advisor"], ["melee", "chariot", "horse"],
+		["artillery", "cannon", "chariot"], ["giant-slayer", "soldier", "general"]]
+	var step := [0]
+	timer.timeout.connect(func() -> void:
+		if fights.playing:
+			return
+		const Theme = preload("res://presentation/theme.gd")
+		var n: int = step[0]
+		step[0] += 1
+		var pick: Array = cycle[n % cycle.size()]
+		var loser := "black" if n % 2 == 0 else "red"
+		var winner := "red" if n % 2 == 0 else "black"
+		var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(loser)
+		var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
+		fights.play(str(pick[0]), board.square_center(13), board.square_center(14), tray,
+			(RED if loser == "red" else BLACK)[pick[2]],
+			Theme.RED if loser == "red" else Theme.BLACK, false,
+			{"type": pick[1], "color": winner}, {"type": pick[2], "color": loser}))
+	timer.start()
+	timer.timeout.emit()
+
+func _fighter(piece: Dictionary) -> Dictionary:
+	return {"type": str(piece["type"]), "color": str(piece["color"])}
 
 func _on_fight_finished() -> void:
 	audio.stop_fight()

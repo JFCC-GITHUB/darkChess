@@ -6,6 +6,7 @@ extends RefCounted
 const RATE := 22050
 const EFFECT_NAMES: PackedStringArray = [
 	"flip", "slide", "fight", "refuse", "undo", "resign", "win", "draw", "tick", "click",
+	"swing", "hit", "fall",
 ]
 const _EFFECT_PEAK := 0.9
 const _MUSIC_PEAK := 0.5
@@ -53,6 +54,22 @@ static func effect(name: String) -> AudioStreamWAV:
 				_tone(buf, hit, 0.25, 990.0, 0.25, 16.0)
 				_noise(buf, hit, 0.05, 0.3, 90.0)
 			_tone(buf, 0.75, 0.25, 98.0, 0.6, 8.0)
+		"swing":
+			buf = _empty(0.3)
+			_glide(buf, 0.0, 0.25, 300.0, 1400.0, 0.3, 9.0)
+			_noise(buf, 0.0, 0.2, 0.35, 12.0)
+		"hit":
+			buf = _empty(0.45)
+			_noise(buf, 0.0, 0.06, 0.8, 70.0)
+			_tone(buf, 0.0, 0.4, 880.0, 0.35, 11.0)
+			_tone(buf, 0.0, 0.4, 1320.0, 0.25, 13.0)
+			_tone(buf, 0.0, 0.3, 90.0, 0.7, 14.0)
+		"fall":
+			buf = _empty(0.6)
+			_glide(buf, 0.0, 0.2, 220.0, 70.0, 0.4, 10.0)
+			_tone(buf, 0.18, 0.4, 60.0, 0.8, 12.0)
+			_noise(buf, 0.18, 0.08, 0.5, 40.0)
+			_noise(buf, 0.3, 0.1, 0.2, 30.0)
 		"refuse":
 			buf = _empty(0.2)
 			_tone(buf, 0.0, 0.09, 220.0, 0.5, 20.0)

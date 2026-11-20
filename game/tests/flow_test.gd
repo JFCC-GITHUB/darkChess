@@ -187,7 +187,7 @@ func run() -> Dictionary:
 	tone.finish_build()
 	for sound in Synth.EFFECT_NAMES:
 		h.ok(tone.has_sound(sound), "sound " + sound)
-	h.eq(Synth.EFFECT_NAMES.size(), 10, "ten effects")
+	h.eq(Synth.EFFECT_NAMES.size(), 13, "thirteen effects")
 	h.ok(Synth.effect("nope") == null, "unknown effect")
 	var tune: AudioStreamWAV = tone.music_stream()
 	h.eq(tune.loop_mode, AudioStreamWAV.LOOP_FORWARD, "music loops")
