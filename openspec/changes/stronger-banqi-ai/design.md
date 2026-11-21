@@ -103,3 +103,18 @@ reverting `ai.gd` and the menu files.
 
 - Whether the master level needs Monte Carlo search; decide after the self-play
   numbers for expectimax at its largest budget.
+
+## Self-play results
+
+Harness: `game/tests/selfplay.gd` (manual, `godot --headless --script res://tests/selfplay.gd -- <games> <scale> count <higher level|all> <first seed>`) and `game/tests/selfplay_test.gd` (quick, in the suite). Seeded matches, each level reads its own budget (times `scale`), colors alternate, call-counting clock (about 32 nodes per tick, so close to the real clock and independent of machine load). A game that ends drawn (150-ply cap or the 100 quiet-ply rule) is adjudicated for the side with at least 2 more pieces left, otherwise it stays a draw; draws are not counted in the percentages.
+
+Full budgets (scale 1.0), 20 games per pair, higher level vs next lower level, no tuning needed:
+
+| Pair | Wins (higher-lower) | Draws | Higher share of decided |
+| --- | --- | --- | --- |
+| casual v beginner | 15-2 | 3 | 88% |
+| standard v casual | 11-4 | 5 | 73% |
+| challenging v standard | 9-4 | 7 | 69% |
+| master v challenging | 11-4 | 5 | 73% |
+
+Earlier quick runs at scale 0.1 gave 12-5, 14-4, 11-2 and 8-6 (master v challenging 57% with a tenth of the budget; at full budget it is 73%). Final parameters are unchanged from `ai_levels.gd` (beginner d1/150 ms, casual d2/250 ms, standard d3/500 ms, challenging d5/1500 ms, master d8/3500 ms). Sample sizes are small, so a single pair can move by about 10 points between runs.

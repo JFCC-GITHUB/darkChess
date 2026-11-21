@@ -24,6 +24,6 @@
 
 ## 5. Strength check
 
-- [ ] 5.1 Add a headless self-play test: seeded games of each level against the next lower level, alternating colors, short budget and ply cap; verify the higher level wins more of the decided games for every adjacent pair
-- [ ] 5.2 Tune the level parameters and evaluation weights from self-play results; verify the self-play test passes with a margin and record the win counts in a short note in the design
+- [x] 5.1 Add a headless self-play test: seeded games of each level against the next lower level, alternating colors, short budget and ply cap; verify the higher level wins more of the decided games for every adjacent pair
+- [x] 5.2 Tune the level parameters and evaluation weights from self-play results; verify the self-play test passes with a margin and record the win counts in a short note in the design
 - [ ] 5.3 Play a full match against each level by hand and check move times; verify none stalls the turn and the master level answers within its budget
