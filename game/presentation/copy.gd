@@ -9,9 +9,11 @@ const PHRASES := {
 	"title": "暗棋",
 	"two_players": "兩人對弈",
 	"computer": "對電腦",
+	"beginner": "入門",
 	"casual": "休閒",
 	"standard": "標準",
 	"challenging": "挑戰",
+	"master": "大師",
 	"back": "返回",
 	"turn_none": "回合：尚未分邊",
 	"turn_red": "回合：紅方",
@@ -66,6 +68,8 @@ const _SHAPES := {
 	"steps": ["......x.", "......x.", ".....xx.", "....xxx.", "...xxxx.", "..xxxxx.", ".xxxxxx.", "xxxxxxx."],
 	"eq_bars": ["x.......", "x...x...", "x...x...", "x.x.x...", "x.x.x.x.", "xxx.x.x.", "xxx.xxx.", "xxxxxxx."],
 	"muted": ["...x....", "..xx.x.x", "xxxx..x.", "xxxx.x.x", "xxxx....", "..xx....", "...x....", "........"],
+	"sprout": ["........", "..xx.xx.", ".xxxxxxx", ".xxx.xxx", "...xx...", "...xx...", "...xx...", "..xxxx.."],
+	"twin_star": ["..x..x..", ".xxxxxx.", "xxxxxxxx", ".xxxxxx.", "..xxxx..", ".xx..xx.", "xx....xx", "........"],
 	"star": ["...xx...", "...xx...", "xxxxxxxx", ".xxxxxx.", "..xxxx..", ".xx..xx.", "xx....xx", "........"],
 }
 
@@ -73,9 +77,11 @@ const _SHAPES := {
 const _ICONS := {
 	"two_players": ["pair", ""],
 	"computer": ["monitor", ""],
+	"beginner": ["sprout", "b"],
 	"casual": ["smile", "b"],
 	"standard": ["bars", "i"],
 	"challenging": ["star", "r"],
+	"master": ["twin_star", "r"],
 	"back": ["back", "i"],
 	"turn_none": ["flag", "b"],
 	"turn_red": ["flag", "r"],

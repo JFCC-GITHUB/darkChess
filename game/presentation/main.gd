@@ -2,6 +2,7 @@ extends Control
 
 const Match = preload("res://engine/match.gd")
 const Ai = preload("res://engine/ai.gd")
+const AiLevels = preload("res://engine/ai_levels.gd")
 const BoardViewScript = preload("res://presentation/board_view.gd")
 const HudScript = preload("res://presentation/hud.gd")
 const WelcomeScript = preload("res://presentation/welcome.gd")
@@ -261,6 +262,9 @@ func _maybe_ai() -> void:
 	ai_timer.wait_time = randf_range(0.4, 1.0)
 	ai_timer.start()
 
+static func ai_budget_ms(snapshot: Dictionary) -> int:
+	return int(AiLevels.params(str(snapshot.get("ai_difficulty", "")))["budget_ms"])
+
 func _start_worker() -> void:
 	if state.is_empty() or welcome.is_open() or state["status"] != "in_progress":
 		waiting_ai = false
@@ -269,7 +273,7 @@ func _start_worker() -> void:
 	var box := {"gen": match_gen, "move": {}}
 	worker_box = box
 	worker_id = WorkerThreadPool.add_task(func() -> void:
-		box["move"] = Ai.choose_ai_move(snapshot, 500)
+		box["move"] = Ai.choose_ai_move(snapshot, ai_budget_ms(snapshot))
 	)
 
 func _on_undo() -> void:

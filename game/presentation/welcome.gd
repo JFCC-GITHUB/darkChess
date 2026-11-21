@@ -10,8 +10,9 @@ signal row_confirmed
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
 const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "sound_options"]
-const _STRENGTH_ROWS: PackedStringArray = ["casual", "standard", "challenging", "back"]
-const _DIFFICULTIES: PackedStringArray = ["casual", "standard", "challenging"]
+const AiLevels = preload("res://engine/ai_levels.gd")
+const _STRENGTH_ROWS: PackedStringArray = ["beginner", "casual", "standard", "challenging", "master", "back"]
+const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
 
 var _list: String = "title"
 var _index: int = 0
@@ -123,6 +124,7 @@ func _rows_for_list() -> PackedStringArray:
 
 func _show_list() -> void:
 	for row in _rows:
+		_list_box.remove_child(row)
 		row.queue_free()
 	_rows.clear()
 	_markers.clear()

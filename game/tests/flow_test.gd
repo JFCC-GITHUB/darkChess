@@ -5,6 +5,12 @@ const Copy = preload("res://presentation/copy.gd")
 const Audio = preload("res://presentation/audio.gd")
 const Synth = preload("res://presentation/synth.gd")
 
+func await_layout(tree: SceneTree) -> void:
+	# Force pending container sorting so rects are final.
+	for node in tree.root.find_children("*", "Container", true, false):
+		(node as Container).queue_sort()
+		node.notification(Container.NOTIFICATION_SORT_CHILDREN)
+
 func run() -> Dictionary:
 	var h = Harness.new()
 	var tree := Engine.get_main_loop() as SceneTree
@@ -18,16 +24,20 @@ func run() -> Dictionary:
 	h.ok(not main.hud.visible, "hud hidden")
 	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "sound_options"]), "title row ids")
 	h.eq([Copy.text("two_players"), Copy.text("computer")], ["兩人對弈", "對電腦"], "title rows")
-	h.eq([Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("back")],
-		["休閒", "標準", "挑戰", "返回"], "strength rows")
-	h.eq(Copy.PHRASES.size(), 33, "33 phrases")
+	h.eq(main.welcome._STRENGTH_ROWS.size(), 6, "five levels plus back")
+	h.eq([Copy.text("beginner"), Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("master"), Copy.text("back")],
+		["入門", "休閒", "標準", "挑戰", "大師", "返回"], "strength rows")
+	h.eq(Copy.PHRASES.size(), 35, "35 phrases")
+	for id in Copy.PHRASES:
+		if id != "title":
+			h.ok(Copy.icon_ids().has(id), "icon for phrase " + id)
 	var seen := {}
 	for id in Copy.icon_ids():
 		var m := "".join(Copy.mask(id))
 		h.eq(m.length(), 256, "mask size " + id)
 		h.ok(not seen.has(m), "distinct mask " + id)
 		seen[m] = true
-	h.eq(Copy.icon_ids().size(), 32, "32 icons")
+	h.eq(Copy.icon_ids().size(), 34, "34 icons")
 	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
@@ -44,12 +54,51 @@ func run() -> Dictionary:
 	h.eq(main.welcome._list, "title", "esc back")
 	main.welcome._on_key(KEY_DOWN)
 	main.welcome._on_key(KEY_ENTER)
+	# Every strength row, plus back, lies inside the 1280x720 window.
+	await_layout(tree)
+	h.eq(main.welcome._rows.size(), 6, "six strength rows")
+	var area := Rect2(Vector2.ZERO, Vector2(1280, 720))
+	for row in main.welcome._rows:
+		var r: Rect2 = row.get_global_rect()
+		h.ok(r.size.y > 0.0 and area.encloses(r), "strength row inside 1280x720 ")
+	for i in 5:
+		main.welcome._on_key(KEY_DOWN)
+	h.eq(main.welcome._index, 5, "down reaches back")
 	main.welcome._on_key(KEY_DOWN)
-	main.welcome._on_key(KEY_DOWN)
-	main.welcome._on_key(KEY_DOWN)
+	h.eq(main.welcome._index, 5, "down stops at back")
 	main.welcome._on_key(KEY_ENTER)
 	h.eq(main.welcome._list, "title", "back row")
 	h.ok(main.state.is_empty(), "back deals nothing")
+	# Each level starts a match carrying that level id; the AI budget follows the level.
+	var chosen: Array = []
+	main.welcome.confirmed_pvc.connect(func(level: String) -> void: chosen.append(level))
+	var levels := ["beginner", "casual", "standard", "challenging", "master"]
+	var last_budget := 0
+	for i in levels.size():
+		main.welcome.open_title()
+		main.welcome._on_key(KEY_DOWN)
+		main.welcome._on_key(KEY_ENTER)
+		for j in i:
+			main.welcome._on_key(KEY_DOWN)
+		main.welcome._on_key(KEY_ENTER)
+		h.eq(chosen[i], levels[i], "confirmed level " + levels[i])
+		h.eq(main.state.get("mode", ""), "pvc", "pvc started " + levels[i])
+		h.eq(main.state.get("ai_difficulty", ""), levels[i], "state level " + levels[i])
+		var budget: int = main.ai_budget_ms(main.state)
+		h.ok(budget > last_budget, "budget grows at " + levels[i])
+		last_budget = budget
+	# Pointer selection on the strength list.
+	main._on_new_match()
+	main.welcome._on_key(KEY_DOWN)
+	main.welcome._on_key(KEY_ENTER)
+	await_layout(tree)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.global_position = main.welcome._rows[4].get_global_rect().get_center()
+	main.welcome._gui_input(click)
+	h.eq(chosen[5], "master", "pointer picks master")
+	main._on_new_match()
 	main.welcome._on_key(KEY_ENTER)
 	h.eq(main.state.get("mode", ""), "pvp", "two players")
 	h.ok(main.board.visible, "board shown")
@@ -106,6 +155,9 @@ func run() -> Dictionary:
 	h.ok(not main.hud._result_label.visible, "result hidden again")
 	var played: Array = []
 	main.audio.sound_played.connect(func(sound: String) -> void: played.append(sound))
+	# A fixed seed: the refusable-pick search below fails on some time-based deals.
+	main._begin({"seed": 5, "mode": "pvp"})
+	played.clear()
 	main._on_square(0)
 	h.eq(played, ["flip"], "flip plays flip")
 	var own := -1
