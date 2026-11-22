@@ -1,0 +1,81 @@
+#!/bin/bash
+# Build Banqi for desktop: ./build [linux|windows|macos|all]
+set -uo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+ROOT=$PWD
+target=${1:-all}
+case $target in linux|windows|macos|all) ;; *) echo "usage: ./build [linux|windows|macos|all]" >&2; exit 2;; esac
+
+command -v godot >/dev/null || { echo "ERROR: godot not found in PATH" >&2; exit 1; }
+gv=$(godot --version | cut -d. -f1-4)   # e.g. 4.7.2.stable
+tdir=${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$gv
+[ -d "$HOME/.local/share/godot/export_templates/$gv" ] && tdir=$HOME/.local/share/godot/export_templates/$gv
+if [ ! -d "$tdir" ]; then
+  tv=${gv%.stable}
+  cat >&2 <<MSG
+ERROR: Godot export templates for $gv are missing ($tdir).
+Install them once:
+  curl -L -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/$tv-stable/Godot_v$tv-stable_export_templates.tpz
+  unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+  mkdir -p "$tdir" && cp -r /tmp/godot-templates/templates/* "$tdir/"
+MSG
+  exit 1
+fi
+for t in zip tar; do command -v $t >/dev/null || { echo "ERROR: $t not found" >&2; exit 1; }; done
+command -v unzip >/dev/null || { echo "ERROR: unzip not found" >&2; exit 1; }
+
+version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot | head -1)
+[ -n "$version" ] || { echo "ERROR: config/version missing in game/project.godot" >&2; exit 1; }
+
+dist=$ROOT/dist
+mkdir -p "$dist"
+fail=0
+bad() { echo "FAIL: $*" >&2; fail=1; }
+
+echo "== Importing resources"
+godot --headless --path game --import >/dev/null 2>&1 || true
+
+export_one() { # preset outfile
+  rm -f "$2"; mkdir -p "$(dirname "$2")"
+  godot --headless --path game --export-release "$1" "$2" >"$dist/export-$1.log" 2>&1 || true
+  [ -s "$2" ] || { bad "$1 export produced no output (see dist/export-$1.log)"; return 1; }
+}
+
+build_linux() {
+  echo "== Linux"
+  local out=$dist/linux/banqi arc=$dist/banqi-$version-linux.tar.gz
+  export_one Linux "$out" || return
+  chmod +x "$out"
+  rm -f "$arc"; tar -czf "$arc" -C "$dist/linux" banqi || { bad "linux archive"; return; }
+  local tmp; tmp=$(mktemp -d)
+  tar -xzf "$arc" -C "$tmp"
+  (cd "$tmp" && timeout 60 ./banqi --headless --quit-after 5 >"$tmp/log" 2>&1)
+  local rc=$?
+  rm -rf "$tmp"
+  if [ $rc -eq 0 ]; then echo "smoke check: PASS"; else bad "linux smoke check exit $rc"; echo "smoke check: FAIL"; fi
+}
+
+build_windows() {
+  echo "== Windows"
+  local out=$dist/windows/banqi.exe arc=$dist/banqi-$version-windows.zip
+  export_one Windows "$out" || return
+  rm -f "$arc"; (cd "$dist/windows" && zip -q "$arc" banqi.exe) || { bad "windows archive"; return; }
+  unzip -l "$arc" | grep -q 'banqi\.exe' && echo "layout check: PASS (banqi.exe)" || bad "windows zip lacks banqi.exe"
+}
+
+build_macos() {
+  echo "== macOS"
+  local out=$dist/macos/Banqi.zip arc=$dist/banqi-$version-macos.zip
+  export_one macOS "$out" || return
+  mv -f "$out" "$arc"
+  unzip -l "$arc" | grep -q 'Banqi\.app/Contents/MacOS/' && echo "layout check: PASS (Banqi.app/Contents/MacOS/)" || bad "macos zip lacks Banqi.app/Contents/MacOS/"
+}
+
+[ "$target" = linux ]   || [ "$target" = all ] && build_linux
+[ "$target" = windows ] || [ "$target" = all ] && build_windows
+[ "$target" = macos ]   || [ "$target" = all ] && build_macos
+
+echo "== Outputs"
+ls -lh "$dist"/banqi-"$version"-* 2>/dev/null | awk '{print $5, $9}'
+[ $fail -eq 0 ] && echo "BUILD OK" || echo "BUILD FAILED" >&2
+exit $fail
