@@ -26,8 +26,10 @@ jobs:
       - name: Download the web build from the latest release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'banqi-*-web.zip' --dir .
+          # A published release deploys its own tag; a manual run deploys the latest release.
+          gh release download ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --pattern 'banqi-*-web.zip' --dir .
           mkdir site
           unzip -q banqi-*-web.zip -d site
           test -f site/index.html
