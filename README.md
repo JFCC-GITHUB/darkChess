@@ -13,11 +13,11 @@ play against the computer at five strength levels. The interface is in Tradition
 
 | Platform | Get it |
 | --- | --- |
-| 🌐 **Web (HTML5)** | [Play in your browser](https://jfcc-github.github.io/drakChess/) |
-| 🪟 Windows | `banqi-<version>-windows.zip` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
-| 🐧 Linux | `banqi-<version>-linux.tar.gz` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
-| 🍎 macOS | `banqi-<version>-macos.zip` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
-| 🌐 Web, self-hosted | `banqi-<version>-web.zip` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
+| 🌐 **Web (HTML5)** | [Play in your browser](https://jfcc-github.github.io/darkChess/) |
+| 🪟 Windows | `banqi-<version>-windows.zip` from [Releases](https://github.com/JFCC-GITHUB/darkChess/releases/latest) |
+| 🐧 Linux | `banqi-<version>-linux.tar.gz` from [Releases](https://github.com/JFCC-GITHUB/darkChess/releases/latest) |
+| 🍎 macOS | `banqi-<version>-macos.zip` from [Releases](https://github.com/JFCC-GITHUB/darkChess/releases/latest) |
+| 🌐 Web, self-hosted | `banqi-<version>-web.zip` from [Releases](https://github.com/JFCC-GITHUB/darkChess/releases/latest) |
 
 The desktop builds are **not code-signed**, so Windows and macOS warn you the first time.
 See [Platform notes](#platform-notes) for what to click.
@@ -111,7 +111,7 @@ own device (in the game's user data folder, or in your browser's storage for the
   licenses, in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
 
 See [LICENSE](LICENSE) for what covers what. To ask about commercial use, open an
-[issue](https://github.com/JFCC-GITHUB/drakChess/issues). Every release archive includes all
+[issue](https://github.com/JFCC-GITHUB/darkChess/issues). Every release archive includes all
 the license files.
 
 Banqi 暗棋 by JFCC 🇹🇼

@@ -1,12 +1,12 @@
 Banqi 暗棋 - License overview / 授權總覽
 台灣製作 / Made in Taiwan 🇹🇼
 
-Required Notice: Copyright (c) 2026 JFCC (https://github.com/JFCC-GITHUB/drakChess)
+Required Notice: Copyright (c) 2026 JFCC (https://github.com/JFCC-GITHUB/darkChess)
 
 Banqi is free to play, read, study and share for NONCOMMERCIAL purposes.
 It is NOT licensed for commercial use. Commercial use needs written permission
 from the copyright holder, JFCC (ask by opening an issue at
-https://github.com/JFCC-GITHUB/drakChess/issues).
+https://github.com/JFCC-GITHUB/darkChess/issues).
 
 The full legal texts are in the LICENSES/ folder. They control; this overview
 only tells you which text applies to which part.
@@ -24,7 +24,7 @@ only tells you which text applies to which part.
    Covers the fighter sprites (game/assets/fighters/, python/out/), the sounds
    the game synthesizes, and the documents (README files, BUILDING files,
    specs/, openspec/).
-   Credit line to use: "Banqi 暗棋 by JFCC, https://github.com/JFCC-GITHUB/drakChess"
+   Credit line to use: "Banqi 暗棋 by JFCC, https://github.com/JFCC-GITHUB/darkChess"
 
 3. Third-party material is NOT covered by the two licenses above. It keeps its
    own license, listed in THIRD_PARTY_LICENSES.txt: the Godot Engine (MIT) and

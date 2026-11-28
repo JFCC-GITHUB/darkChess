@@ -13,11 +13,11 @@
 
 | 平台 | 取得方式 |
 | --- | --- |
-| 🌐 **網頁版（HTML5）** | [直接在瀏覽器遊玩](https://jfcc-github.github.io/drakChess/) |
-| 🪟 Windows | 到[發行版本](https://github.com/JFCC-GITHUB/drakChess/releases/latest)下載 `banqi-<版本>-windows.zip` |
-| 🐧 Linux | 到[發行版本](https://github.com/JFCC-GITHUB/drakChess/releases/latest)下載 `banqi-<版本>-linux.tar.gz` |
-| 🍎 macOS | 到[發行版本](https://github.com/JFCC-GITHUB/drakChess/releases/latest)下載 `banqi-<版本>-macos.zip` |
-| 🌐 網頁版（自行架設） | 到[發行版本](https://github.com/JFCC-GITHUB/drakChess/releases/latest)下載 `banqi-<版本>-web.zip` |
+| 🌐 **網頁版（HTML5）** | [直接在瀏覽器遊玩](https://jfcc-github.github.io/darkChess/) |
+| 🪟 Windows | 到[發行版本](https://github.com/JFCC-GITHUB/darkChess/releases/latest)下載 `banqi-<版本>-windows.zip` |
+| 🐧 Linux | 到[發行版本](https://github.com/JFCC-GITHUB/darkChess/releases/latest)下載 `banqi-<版本>-linux.tar.gz` |
+| 🍎 macOS | 到[發行版本](https://github.com/JFCC-GITHUB/darkChess/releases/latest)下載 `banqi-<版本>-macos.zip` |
+| 🌐 網頁版（自行架設） | 到[發行版本](https://github.com/JFCC-GITHUB/darkChess/releases/latest)下載 `banqi-<版本>-web.zip` |
 
 桌面版**沒有程式碼簽章**，所以 Windows 與 macOS 第一次開啟時會出現警告，
 怎麼處理請看[平台注意事項](#平台注意事項)。
@@ -108,7 +108,7 @@ godot --headless --path game --script res://tests/run.gd
   請見 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。
 
 各部分適用哪一種授權，請見 [LICENSE](LICENSE)。若想洽詢商業使用，請到
-[issues](https://github.com/JFCC-GITHUB/drakChess/issues) 留言。每個發行版本的壓縮檔都包含全部授權文件。
+[issues](https://github.com/JFCC-GITHUB/darkChess/issues) 留言。每個發行版本的壓縮檔都包含全部授權文件。
 授權條款的法律效力以英文版全文為準。
 
 暗棋 Banqi，作者 JFCC 🇹🇼
