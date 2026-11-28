@@ -1,0 +1,117 @@
+# Banqi 暗棋 🇹🇼
+
+**English** | [正體中文](README.zh-TW.md)
+
+Made in Taiwan 🇹🇼. A Taiwan-rules version of Banqi (暗棋, Chinese dark chess), built with
+[Godot](https://godotengine.org) 4.7.2 and GDScript. Play two players on one screen, or
+play against the computer at five strength levels. The interface is in Traditional Chinese.
+
+![Title screen](docs/screenshots/title.png)
+![A match against the computer](docs/screenshots/board.png)
+
+## Play
+
+| Platform | Get it |
+| --- | --- |
+| 🌐 **Web (HTML5)** | [Play in your browser](https://jfcc-github.github.io/drakChess/) |
+| 🪟 Windows | `banqi-<version>-windows.zip` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
+| 🐧 Linux | `banqi-<version>-linux.tar.gz` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
+| 🍎 macOS | `banqi-<version>-macos.zip` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
+| 🌐 Web, self-hosted | `banqi-<version>-web.zip` from [Releases](https://github.com/JFCC-GITHUB/drakChess/releases/latest) |
+
+The desktop builds are **not code-signed**, so Windows and macOS warn you the first time.
+See [Platform notes](#platform-notes) for what to click.
+
+## The game
+
+Banqi is played on a 4 × 8 board. All 32 pieces start face down and shuffled.
+
+- On your turn, flip one face-down piece, or move one of your face-up pieces one step
+  up, down, left or right.
+- The first piece flipped decides which side (red or black) each player has.
+- A piece captures an enemy piece of equal or lower rank. The Soldier is the exception:
+  it can capture the General, and the General cannot capture a Soldier.
+- The Cannon captures by jumping over exactly one piece, face up or face down, in a straight line.
+- You win by capturing all enemy pieces or leaving the opponent with no legal move.
+
+The full rules and the reasoning behind them are in
+[`specs/001-banqi-combat-game/spec.md`](specs/001-banqi-combat-game/spec.md).
+
+## Features
+
+- Two players on one device, or one player against the computer.
+- Five computer levels: beginner, casual, standard, challenging, master. The AI searches
+  with expectiminimax, so it plays around the pieces it cannot see.
+- Pixel-art fighters play a short fight for every capture.
+- Every sound effect and the music are synthesized in code. The game ships no audio files.
+- A bundled pixel font, so Chinese text shows correctly everywhere, even on a computer with
+  no Chinese fonts installed.
+- A test suite for the rules, the AI, the interface flow and font coverage.
+
+## Platform notes
+
+What was tested, and what was not. I could test on Linux and in Chrome only.
+
+| Platform | Needs | Notes |
+| --- | --- | --- |
+| **Windows** | 64-bit (x86-64) Windows 10 or later ([Godot requirements](https://docs.godotengine.org/en/4.7/about/system_requirements.html)) | Not signed. SmartScreen shows "Windows protected your PC": choose **More info**, then **Run anyway**. **Not tested on real Windows.** |
+| **Linux** | 64-bit (x86-64), glibc 2.28 or newer (for example Debian 10, Ubuntu 20.04, RHEL 8 or newer), X11 or Wayland, a Vulkan or OpenGL graphics driver | Unpack, then run `./banqi`. Tested on Fedora, including with **no system fonts installed**. No ARM build. If the window does not open on an old graphics card or in a virtual machine, run `./banqi --rendering-method gl_compatibility`. Sound needs PulseAudio, PipeWire or ALSA. |
+| **macOS** | macOS 11 or later on Intel, macOS 13 or later on Apple Silicon (one universal app) | Ad-hoc signed, **not notarized**. Open `Banqi.app` once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**. On macOS 15 and later the old right-click → Open shortcut no longer works. Or run `xattr -dr com.apple.quarantine Banqi.app` in Terminal. **Not tested on a real Mac.** |
+| **Web** | A current Chrome, Edge, Firefox or Safari with WebGL 2, over **HTTPS** (or `localhost`) | The first visit reloads the page once; this turns on the threads the computer player needs. Firefox **private windows** block this, so use a normal window. Do not open `index.html` from a folder (`file://`). Sound starts after your first click. About 13 MB to download. Tested in Chrome only; Safari and phones are **not tested**, and the interface is not designed for touch. |
+
+## Run from source
+
+You need [Godot 4.7.2](https://godotengine.org/download) with `godot` on your `PATH`.
+
+```
+./play
+```
+
+Run the tests:
+
+```
+godot --headless --path game --script res://tests/run.gd
+```
+
+It prints `checks N failed 0` when everything passes.
+
+## Build
+
+```
+./build [linux|windows|macos|web|all]
+```
+
+This writes archives to `dist/`. See [BUILDING.md](BUILDING.md) for the one-time setup
+and for hosting the web build.
+
+## Project layout
+
+| Path | What is in it |
+| --- | --- |
+| `game/engine/` | Rules, board, match state and the AI. No interface code. |
+| `game/presentation/` | Screens, board drawing, fight animations, sound synthesis. |
+| `game/assets/fighters/` | Fighter sprite sheets. |
+| `game/assets/fonts/` | The bundled pixel font and its licenses. |
+| `game/tests/` | The test suite. |
+| `python/` | Scripts that generate the fighter sprites (need [Pillow](https://python-pillow.org)). |
+| `specs/`, `openspec/` | Design specs and change proposals. |
+
+## Privacy
+
+Banqi collects no data and makes no network requests. Your sound settings are saved on your
+own device (in the game's user data folder, or in your browser's storage for the web version).
+
+## License ⚖️
+
+**Free for noncommercial use. Not for commercial use without permission.**
+
+- Source code: [PolyForm Noncommercial License 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md)
+- Art, sound and documents: [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt)
+- Third-party: the Godot Engine (MIT) and the Fusion Pixel Font (SIL OFL 1.1) keep their own
+  licenses, in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+See [LICENSE](LICENSE) for what covers what. To ask about commercial use, open an
+[issue](https://github.com/JFCC-GITHUB/drakChess/issues). Every release archive includes all
+the license files.
+
+Banqi 暗棋 by JFCC 🇹🇼

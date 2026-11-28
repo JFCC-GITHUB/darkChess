@@ -1,10 +1,10 @@
 #!/bin/bash
-# Build Banqi for desktop: ./build [linux|windows|macos|all]
+# Build Banqi for desktop and web: ./build [linux|windows|macos|web|all]
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 ROOT=$PWD
 target=${1:-all}
-case $target in linux|windows|macos|all) ;; *) echo "usage: ./build [linux|windows|macos|all]" >&2; exit 2;; esac
+case $target in linux|windows|macos|web|all) ;; *) echo "usage: ./build [linux|windows|macos|web|all]" >&2; exit 2;; esac
 
 command -v godot >/dev/null || { echo "ERROR: godot not found in PATH" >&2; exit 1; }
 gv=$(godot --version | cut -d. -f1-4)   # e.g. 4.7.2.stable
@@ -27,6 +27,8 @@ command -v unzip >/dev/null || { echo "ERROR: unzip not found" >&2; exit 1; }
 version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot | head -1)
 [ -n "$version" ] || { echo "ERROR: config/version missing in game/project.godot" >&2; exit 1; }
 
+for f in LICENSE THIRD_PARTY_LICENSES.txt LICENSES; do [ -e "$f" ] || { echo "ERROR: $f missing (it is shipped in every archive)" >&2; exit 1; }; done
+
 dist=$ROOT/dist
 mkdir -p "$dist"
 fail=0
@@ -46,7 +48,8 @@ build_linux() {
   local out=$dist/linux/banqi arc=$dist/banqi-$version-linux.tar.gz
   export_one Linux "$out" || return
   chmod +x "$out"
-  rm -f "$arc"; tar -czf "$arc" -C "$dist/linux" banqi || { bad "linux archive"; return; }
+  cp -r LICENSE THIRD_PARTY_LICENSES.txt LICENSES "$dist/linux/"
+  rm -f "$arc"; tar -czf "$arc" -C "$dist/linux" banqi LICENSE THIRD_PARTY_LICENSES.txt LICENSES || { bad "linux archive"; return; }
   local tmp; tmp=$(mktemp -d)
   tar -xzf "$arc" -C "$tmp"
   (cd "$tmp" && timeout 60 ./banqi --headless --quit-after 5 >"$tmp/log" 2>&1)
@@ -59,7 +62,8 @@ build_windows() {
   echo "== Windows"
   local out=$dist/windows/banqi.exe arc=$dist/banqi-$version-windows.zip
   export_one Windows "$out" || return
-  rm -f "$arc"; (cd "$dist/windows" && zip -q "$arc" banqi.exe) || { bad "windows archive"; return; }
+  cp -r LICENSE THIRD_PARTY_LICENSES.txt LICENSES "$dist/windows/"
+  rm -f "$arc"; (cd "$dist/windows" && zip -qr "$arc" banqi.exe LICENSE THIRD_PARTY_LICENSES.txt LICENSES) || { bad "windows archive"; return; }
   unzip -l "$arc" | grep -q 'banqi\.exe' && echo "layout check: PASS (banqi.exe)" || bad "windows zip lacks banqi.exe"
 }
 
@@ -68,12 +72,28 @@ build_macos() {
   local out=$dist/macos/Banqi.zip arc=$dist/banqi-$version-macos.zip
   export_one macOS "$out" || return
   mv -f "$out" "$arc"
+  zip -qr "$arc" LICENSE THIRD_PARTY_LICENSES.txt LICENSES || { bad "macos license files"; return; }
   unzip -l "$arc" | grep -q 'Banqi\.app/Contents/MacOS/' && echo "layout check: PASS (Banqi.app/Contents/MacOS/)" || bad "macos zip lacks Banqi.app/Contents/MacOS/"
+}
+
+build_web() {
+  echo "== Web (HTML5)"
+  local out=$dist/web/index.html arc=$dist/banqi-$version-web.zip
+  rm -rf "$dist/web"
+  export_one Web "$out" || return
+  cp -r LICENSE THIRD_PARTY_LICENSES.txt LICENSES "$dist/web/"
+  rm -f "$arc"; (cd "$dist/web" && zip -qr "$arc" .) || { bad "web archive"; return; }
+  local f
+  for f in index.html index.js index.wasm index.pck index.service.worker.js index.manifest.json LICENSE THIRD_PARTY_LICENSES.txt LICENSES/PolyForm-Noncommercial-1.0.0.md LICENSES/CC-BY-NC-SA-4.0.txt; do
+    unzip -Z1 "$arc" | grep -qx "$f" || bad "web zip lacks $f"
+  done
+  echo "layout check: done (needs HTTPS or localhost; see BUILDING.md)"
 }
 
 [ "$target" = linux ]   || [ "$target" = all ] && build_linux
 [ "$target" = windows ] || [ "$target" = all ] && build_windows
 [ "$target" = macos ]   || [ "$target" = all ] && build_macos
+[ "$target" = web ]     || [ "$target" = all ] && build_web
 
 echo "== Outputs"
 ls -lh "$dist"/banqi-"$version"-* 2>/dev/null | awk '{print $5, $9}'

@@ -20,6 +20,7 @@ window/stretch/aspect="expand"
 [gui]
 
 common/snap_controls_to_pixels=true
+theme/custom_font="res://assets/fonts/fusion-pixel-12px-proportional-zh_tw.ttf"
 
 [rendering]
 

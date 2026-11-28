@@ -19,3 +19,4 @@ Thumbs.db
 board-log.jsonl
 project.json
 .nodeterm/
+__pycache__/

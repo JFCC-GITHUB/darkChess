@@ -1,0 +1,48 @@
+Banqi 暗棋 - License overview / 授權總覽
+台灣製作 / Made in Taiwan 🇹🇼
+
+Required Notice: Copyright (c) 2026 JFCC (https://github.com/JFCC-GITHUB/drakChess)
+
+Banqi is free to play, read, study and share for NONCOMMERCIAL purposes.
+It is NOT licensed for commercial use. Commercial use needs written permission
+from the copyright holder, JFCC (ask by opening an issue at
+https://github.com/JFCC-GITHUB/drakChess/issues).
+
+The full legal texts are in the LICENSES/ folder. They control; this overview
+only tells you which text applies to which part.
+
+1. Source code: PolyForm Noncommercial License 1.0.0
+   File: LICENSES/PolyForm-Noncommercial-1.0.0.md
+   https://polyformproject.org/licenses/noncommercial/1.0.0
+   Covers all GDScript (*.gd), scenes (*.tscn), project and export files,
+   the Python scripts in python/, the build and play scripts, and the tests.
+
+2. Art, sound and documents: Creative Commons Attribution-NonCommercial-
+   ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+   File: LICENSES/CC-BY-NC-SA-4.0.txt
+   https://creativecommons.org/licenses/by-nc-sa/4.0/
+   Covers the fighter sprites (game/assets/fighters/, python/out/), the sounds
+   the game synthesizes, and the documents (README files, BUILDING files,
+   specs/, openspec/).
+   Credit line to use: "Banqi 暗棋 by JFCC, https://github.com/JFCC-GITHUB/drakChess"
+
+3. Third-party material is NOT covered by the two licenses above. It keeps its
+   own license, listed in THIRD_PARTY_LICENSES.txt: the Godot Engine (MIT) and
+   the components it bundles, and the Fusion Pixel Font (SIL Open Font License
+   1.1, game/assets/fonts/).
+
+Plain-language summary (not part of the licenses; the full texts control)
+  - You may play the game, read the code, learn from it, modify it for your own
+    noncommercial use, and share it with others under the same terms, keeping
+    this notice and the credit line.
+  - You may not sell it, charge for it, put it in a paid product or service, or
+    use it to make money, without asking first.
+  - The software is provided as is, without warranty.
+
+繁體中文簡述（僅供參考，以英文版與 LICENSES/ 內的全文為準）
+  - Banqi 可免費遊玩、閱讀、學習與分享，但僅限「非商業」用途。
+  - 程式碼採用 PolyForm Noncommercial 1.0.0；美術、音效與文件採用
+    CC BY-NC-SA 4.0（姓名標示、非商業性、相同方式分享）。
+  - 未經作者 JFCC 書面同意，不得販售、收費、納入付費產品或服務，或用來營利。
+  - 第三方素材（Godot 引擎、Fusion Pixel 字型）保有各自的授權，
+    見 THIRD_PARTY_LICENSES.txt。

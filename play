@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Open the Banqi window.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
