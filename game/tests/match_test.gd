@@ -18,6 +18,7 @@ func run() -> Dictionary:
 	_stalemate(h)
 	_quiet(h)
 	_game_over_click(h)
+	_summary(h)
 	return h.report()
 
 func _place(body: String, turn: String = "R") -> Dictionary:
@@ -157,3 +158,39 @@ func _game_over_click(h) -> void:
 	var applied: Dictionary = Match.apply_move(state, {"kind": "slide", "from": 0, "to": 1})
 	h.eq(applied["reason"], "game-over", "game-over")
 	h.eq(state["board"][0]["type"], "general", "still there")
+
+func _summary(h) -> void:
+	var wiped := _place("Ss" + "*".repeat(30))
+	var applied: Dictionary = Match.apply_move(wiped, {"kind": "capture", "from": 0, "to": 1})
+	var sum := Match.summary(applied["state"])
+	h.eq(sum["kind"], "win", "summary win")
+	h.eq(sum["winner"], "red", "summary winner")
+	h.eq(sum["moves"], 1, "summary moves")
+	h.eq(sum["captured_black"], 1, "summary black captured")
+	h.eq(sum["captured_red"], 0, "summary red captured")
+	h.eq(sum["reason"], "capture-out", "summary capture-out")
+	var boxed := _place("Shhhhk" + "*".repeat(26), "B")
+	var slid: Dictionary = Match.apply_move(boxed, {"kind": "slide", "from": 5, "to": 6})
+	h.eq(Match.summary(slid["state"])["reason"], "no-moves", "summary no-moves")
+	var quiet := _place("K" + "*".repeat(30) + "k", "R")
+	for i in 100:
+		var from_sq := 0 if i % 2 == 0 else 31
+		var to_sq := 1 if i % 2 == 0 else 30
+		if quiet["board"][from_sq] == null:
+			var swap := from_sq
+			from_sq = to_sq
+			to_sq = swap
+		quiet = Match.apply_move(quiet, {"kind": "slide", "from": from_sq, "to": to_sq})["state"]
+	h.eq(Match.summary(quiet)["kind"], "draw", "summary draw")
+	h.eq(Match.summary(quiet)["reason"], "quiet-ply-limit", "summary draw reason")
+	var state := Match.new_match({"seed": 3, "mode": "pvp"})
+	var resigned := Match.resign(state, "red")
+	var rs := Match.summary(resigned)
+	h.eq(rs["reason"], "resign", "summary resign")
+	h.eq(rs["winner"], "black", "summary resign winner")
+	h.eq(Match.summary(state)["kind"], "in-progress", "summary in progress")
+	var played: Dictionary = Match.apply_move(state, Match.legal_moves(state)[0])["state"]
+	played["status"] = "won"
+	played["winner"] = "red"
+	played["ended_by"] = "resign"
+	h.eq(Match.undo(played).has("ended_by"), false, "undo clears ended_by")
