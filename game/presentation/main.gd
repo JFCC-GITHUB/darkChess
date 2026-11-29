@@ -9,6 +9,9 @@ const WelcomeScript = preload("res://presentation/welcome.gd")
 const FightScript = preload("res://presentation/fights.gd")
 const AudioScript = preload("res://presentation/audio.gd")
 const OptionsScript = preload("res://presentation/options.gd")
+const ResultScript = preload("res://presentation/result_screen.gd")
+const StatsScript = preload("res://presentation/stats_screen.gd")
+const Stats = preload("res://engine/stats.gd")
 
 const RED := {
 	"general": "帥", "advisor": "仕", "elephant": "相", "chariot": "俥",
@@ -37,6 +40,12 @@ var hud: Control
 var fights: Control
 var audio: Node
 var options: Control
+var result_screen: Control
+var stats_screen: Control
+var stats_path := "user://stats.json"
+var stats: Dictionary = {}
+var last_token: Dictionary = {}
+var stats_from_result := false
 
 func _ready() -> void:
 	layout_mode = 1
@@ -50,10 +59,13 @@ func _ready() -> void:
 	audio = AudioScript.new()
 	options = OptionsScript.new()
 	options.setup(audio)
-	for node in [audio, board, hud, fights, welcome, ai_timer, options]:
+	result_screen = ResultScript.new()
+	stats_screen = StatsScript.new()
+	stats = Stats.load_from(stats_path)
+	for node in [audio, board, hud, fights, welcome, ai_timer, options, result_screen, stats_screen]:
 		add_child(node)
 	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
-	for node in [board, hud, fights, welcome, options]:
+	for node in [board, hud, fights, welcome, options, result_screen, stats_screen]:
 		node.layout_mode = 1
 	_apply_layout()
 	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -67,6 +79,12 @@ func _ready() -> void:
 	hud.skip_toggled.connect(_on_skip)
 	hud.options_pressed.connect(_on_options_pressed)
 	welcome.options_requested.connect(options.open)
+	welcome.stats_requested.connect(_open_stats.bind(false))
+	result_screen.new_match_requested.connect(_on_result_new_match)
+	result_screen.stats_requested.connect(_open_stats.bind(true))
+	result_screen.board_requested.connect(result_screen.hide)
+	stats_screen.closed.connect(_on_stats_closed)
+	stats_screen.reset_confirmed.connect(_on_stats_reset)
 	welcome.cursor_moved.connect(func() -> void: audio.play("tick"))
 	welcome.row_confirmed.connect(func() -> void: audio.play("click"))
 	welcome.confirmed_pvp.connect(_start_pvp)
@@ -77,6 +95,8 @@ func _ready() -> void:
 	welcome.open_title()
 	welcome.move_to_front()
 	options.move_to_front()
+	result_screen.move_to_front()
+	stats_screen.move_to_front()
 	audio.start_music()
 	board.set_board_visible(false)
 	hud.set_hud_visible(false)
@@ -171,7 +191,7 @@ func _commit(move: Dictionary, from_ai: bool) -> void:
 		_play_fight(applied["record"], move)
 		return
 	audio.play("flip" if move["kind"] == "flip" else "slide")
-	_maybe_result_sound()
+	_maybe_finish()
 	if not from_ai:
 		_maybe_ai()
 	else:
@@ -236,18 +256,26 @@ func _on_fight_finished() -> void:
 	audio.stop_fight()
 	if suppress_fight_end:
 		return
-	_maybe_result_sound()
+	_maybe_finish()
 	_maybe_ai()
 
-## Play win or draw once per finished match, after any fight has ended.
-func _maybe_result_sound() -> void:
-	if state.is_empty() or result_played:
+## The single finish hook: once per finished match, after any fight has ended, play the
+## win or draw sound, record the stats, and open the result screen.
+func _maybe_finish() -> void:
+	if state.is_empty() or result_played or fights.playing:
 		return
 	var status := str(state.get("status", "in_progress"))
 	if status != "won" and status != "draw":
 		return
 	result_played = true
 	audio.play("win" if status == "won" else "draw")
+	var summary: Dictionary = Match.summary(state)
+	var human := ""
+	if str(state.get("mode", "")) == "pvc":
+		human = str(state.get("first_player_color", ""))
+	last_token = Stats.record(stats, summary, human)
+	Stats.save_to(stats_path, stats)
+	result_screen.open(summary, human)
 
 func _maybe_ai() -> void:
 	if state.is_empty() or welcome.is_open():
@@ -289,6 +317,11 @@ func _on_undo() -> void:
 			next = second
 	state = next
 	selected = -1
+	if result_played and not last_token.is_empty():
+		Stats.unrecord(stats, last_token)
+		Stats.save_to(stats_path, stats)
+	last_token = {}
+	result_screen.hide()
 	result_played = false
 	last = _last_squares(next)
 	audio.play("undo")
@@ -312,17 +345,36 @@ func _on_resign() -> void:
 	audio.play("resign")
 	_paint()
 	if str(state.get("status", "")) == "won" and not result_played:
-		result_played = true
 		var gen := match_gen
 		get_tree().create_timer(0.45).timeout.connect(_play_resign_win.bind(gen))
 
 func _play_resign_win(gen: int) -> void:
 	if gen == match_gen and str(state.get("status", "")) == "won":
-		audio.play("win")
+		_maybe_finish()
 
 func _on_new_match() -> void:
 	audio.play("click")
 	_drop_to_title()
+
+func _on_result_new_match() -> void:
+	result_screen.hide()
+	_on_new_match()
+
+func _open_stats(from_result: bool) -> void:
+	stats_from_result = from_result
+	if from_result:
+		result_screen.suspend()
+	audio.play("click")
+	stats_screen.open(stats)
+
+func _on_stats_closed() -> void:
+	if stats_from_result:
+		result_screen.resume()
+	stats_from_result = false
+
+func _on_stats_reset() -> void:
+	last_token = {}
+	Stats.save_to(stats_path, stats)
 
 func _on_options_pressed() -> void:
 	audio.play("click")
@@ -347,6 +399,8 @@ func _begin(settings: Dictionary) -> void:
 	suppress_fight_end = false
 	state = Match.new_match(settings)
 	result_played = false
+	last_token = {}
+	result_screen.hide()
 	selected = -1
 	last = []
 	welcome.hide()
@@ -359,6 +413,9 @@ func _drop_to_title() -> void:
 	match_gen += 1
 	_cancel_worker()
 	state = {}
+	result_played = false
+	last_token = {}
+	result_screen.hide()
 	if fights.playing:
 		fights.abort()
 	suppress_fight_end = false

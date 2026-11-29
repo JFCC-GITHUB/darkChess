@@ -7,12 +7,12 @@
 
 ## 2. Presentation: screens
 
-- [ ] 2.1 `game/presentation/copy.gd`: add phrases and icons for result, stats, labels, reset confirmation. Verify: `game/tests/flow_test.gd` phrase/icon counts and per-phrase icon checks pass.
-- [ ] 2.2 `game/presentation/result_screen.gd` (new): victory/summary overlay with rows for new match, stats, view board. Verify: `game/tests/result_screen_test.gd` (rows, keyboard, Traditional Chinese text).
-- [ ] 2.3 `game/presentation/stats_screen.gd` (new): overall and per-difficulty table, placeholder when empty, reset with confirmation. Verify: `game/tests/stats_screen_test.gd`.
-- [ ] 2.4 `game/presentation/welcome.gd`: add a `stats` title row that opens the stats screen. Verify: update title row ids in `game/tests/flow_test.gd`.
+- [x] 2.1 `game/presentation/copy.gd`: add phrases and icons for result, stats, labels, reset confirmation. Verify: `game/tests/flow_test.gd` phrase/icon counts and per-phrase icon checks pass.
+- [x] 2.2 `game/presentation/result_screen.gd` (new): victory/summary overlay with rows for new match, stats, view board. Verify: `game/tests/result_screen_test.gd` (rows, keyboard, Traditional Chinese text).
+- [x] 2.3 `game/presentation/stats_screen.gd` (new): overall and per-difficulty table, placeholder when empty, reset with confirmation. Verify: `game/tests/stats_screen_test.gd`.
+- [x] 2.4 `game/presentation/welcome.gd`: add a `stats` title row that opens the stats screen. Verify: update title row ids in `game/tests/flow_test.gd`.
 
 ## 3. Wiring
 
-- [ ] 3.1 `game/presentation/main.gd`: replace `_maybe_result_sound()` with a single finish hook (sound, record stats once, open result screen after fights), use it from the resign path, call `unrecord` on undo of a finished match, create and connect both overlays. Verify: `game/tests/flow_test.gd` plays a match to the end, checks one record, one result screen, and undo-then-finish stays at one record.
-- [ ] 3.2 Run the full suite (`game/tests/run.gd`) and a manual play-through of a pvc win, loss, draw and resign. Verify: all tests pass; screens look right at 1280x720.
+- [x] 3.1 `game/presentation/main.gd`: replace `_maybe_result_sound()` with a single finish hook (sound, record stats once, open result screen after fights), use it from the resign path, call `unrecord` on undo of a finished match, create and connect both overlays. Verify: `game/tests/flow_test.gd` plays a match to the end, checks one record, one result screen, and undo-then-finish stays at one record.
+- [x] 3.2 Run the full suite (`game/tests/run.gd`) and a manual play-through of a pvc win, loss, draw and resign. Verify: all tests pass; screens look right at 1280x720.

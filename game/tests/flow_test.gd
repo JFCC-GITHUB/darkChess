@@ -17,17 +17,19 @@ func run() -> Dictionary:
 	var window: Window = tree.root
 	window.size = Vector2i(1280, 720)
 	var main = load("res://presentation/main.gd").new()
+	main.stats_path = "user://flow_test_stats.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.stats_path))
 	window.add_child(main)
 	h.ok(main.welcome.is_open(), "title open")
 	h.ok(main.welcome.size.x > 100.0 and main.welcome.size.y > 100.0, "title covers the window")
 	h.ok(not main.board.visible, "board hidden")
 	h.ok(not main.hud.visible, "hud hidden")
-	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "sound_options"]), "title row ids")
+	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "stats", "sound_options"]), "title row ids")
 	h.eq([Copy.text("two_players"), Copy.text("computer")], ["兩人對弈", "對電腦"], "title rows")
 	h.eq(main.welcome._STRENGTH_ROWS.size(), 6, "five levels plus back")
 	h.eq([Copy.text("beginner"), Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("master"), Copy.text("back")],
 		["入門", "休閒", "標準", "挑戰", "大師", "返回"], "strength rows")
-	h.eq(Copy.PHRASES.size(), 35, "35 phrases")
+	h.eq(Copy.PHRASES.size(), 55, "55 phrases")
 	for id in Copy.PHRASES:
 		if id != "title":
 			h.ok(Copy.icon_ids().has(id), "icon for phrase " + id)
@@ -37,14 +39,16 @@ func run() -> Dictionary:
 		h.eq(m.length(), 256, "mask size " + id)
 		h.ok(not seen.has(m), "distinct mask " + id)
 		seen[m] = true
-	h.eq(Copy.icon_ids().size(), 34, "34 icons")
+	h.eq(Copy.icon_ids().size(), 54, "54 icons")
 	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
 	main.welcome._on_key(KEY_DOWN)
 	main.welcome._on_key(KEY_DOWN)
 	main.welcome._on_key(KEY_DOWN)
-	h.eq(main.welcome._index, 2, "down stops")
+	main.welcome._on_key(KEY_DOWN)
+	h.eq(main.welcome._index, 3, "down stops")
+	main.welcome._on_key(KEY_UP)
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 1, "up to computer")
 	main.welcome._on_key(KEY_ENTER)
@@ -278,9 +282,65 @@ func run() -> Dictionary:
 		[true, true, 4, 7, false], "missing record gives defaults")
 	reload.free()
 	tone.free()
+	_finish_flow(h, main)
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")
 	h.ok(not main.board.visible, "board hidden again")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.stats_path))
 	main.free()
 	return h.report()
+
+# Play a pvp match to the end by hand: one record, one result screen; undo then finish stays one record.
+func _finish_flow(h, main) -> void:
+	main.stats = main.Stats.empty()
+	main._begin({"seed": 5, "mode": "pvp"})
+	main._on_square(0)
+	h.ok(not main.result_screen.is_open(), "no result mid-match")
+	# Force a near-finished position: only one black piece left, face up, red to move beside it.
+	var board: Array = main.state["board"]
+	for i in 32:
+		if board[i] != null:
+			board[i]["captured"] = true
+			board[i]["face_up"] = true
+	board[0] = {"type": "soldier", "color": "red", "face_up": true, "captured": false}
+	board[1] = {"type": "general", "color": "black", "face_up": true, "captured": false}
+	main.state["turn"] = "red"
+	main.hud.skip_fights = true
+	main._on_square(0)
+	main._on_square(1)
+	h.ok(not main.result_screen.is_open(), "no result while the fight plays")
+	main.fights._complete()
+	h.eq(str(main.state["status"]), "won", "match won")
+	h.ok(main.result_screen.is_open(), "result screen shown")
+	h.eq(main.stats["pvp"]["games"], 1, "one record")
+	main._maybe_finish()
+	h.eq(main.stats["pvp"]["games"], 1, "hook fires once")
+	main.result_screen.on_key(KEY_DOWN)
+	main.result_screen.on_key(KEY_ENTER)
+	h.ok(main.stats_screen.is_open() and not main.result_screen.is_open(), "stats from result")
+	main.stats_screen.on_key(KEY_ESCAPE)
+	h.ok(main.result_screen.is_open() and not main.stats_screen.is_open(), "back returns to the result")
+	main.result_screen.on_key(KEY_DOWN)
+	main.result_screen.on_key(KEY_ENTER)
+	h.ok(not main.result_screen.is_open() and main.board.visible, "view board keeps the board")
+	main._on_undo()
+	h.eq(main.stats["pvp"]["games"], 0, "undo unrecords")
+	h.ok(not main.result_screen.is_open(), "no result after undo")
+	main._on_resign()
+	main._play_resign_win(main.match_gen)
+	h.eq(main.stats["pvp"]["games"], 1, "finish again counts once")
+	h.eq(main.Stats.load_from(main.stats_path)["pvp"]["games"], 1, "saved to disk")
+	main._on_new_match()
+	h.eq(main.stats["pvp"]["games"], 1, "leaving the title keeps it")
+	main.welcome.open_title()
+	main.welcome._index = 2
+	main.welcome._confirm()
+	h.ok(main.stats_screen.is_open(), "stats from title")
+	main.stats_screen.on_key(KEY_ESCAPE)
+	h.ok(main.welcome.is_open() and not main.result_screen.is_open(), "back to title")
+	main._begin({"seed": 5, "mode": "pvp"})
+	main._on_square(0)
+	main._on_new_match()
+	h.eq(main.stats["pvp"]["games"], 1, "abandoned match records nothing")
+

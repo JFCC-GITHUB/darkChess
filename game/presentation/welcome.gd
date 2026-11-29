@@ -4,12 +4,13 @@ extends Control
 signal confirmed_pvp
 signal confirmed_pvc(difficulty: String)
 signal options_requested
+signal stats_requested
 signal cursor_moved
 signal row_confirmed
 
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
-const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "sound_options"]
+const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "stats", "sound_options"]
 const AiLevels = preload("res://engine/ai_levels.gd")
 const _STRENGTH_ROWS: PackedStringArray = ["beginner", "casual", "standard", "challenging", "master", "back"]
 const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
@@ -217,6 +218,8 @@ func _confirm() -> void:
 		if _index == 0:
 			confirmed_pvp.emit()
 		elif _index == 2:
+			stats_requested.emit()
+		elif _index == 3:
 			options_requested.emit()
 		else:
 			_list = "strength"
