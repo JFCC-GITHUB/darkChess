@@ -115,6 +115,20 @@ func _build() -> void:
 	_list_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_list_box)
 
+	var credit := Label.new()
+	credit.text = "v%s\nJFCC" % ProjectSettings.get_setting("application/config/version", "")
+	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	credit.add_theme_font_size_override("font_size", 20)
+	credit.add_theme_color_override("font_color", Colors.INK)
+	credit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	credit.layout_mode = 1
+	credit.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	credit.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	credit.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	credit.offset_right = -32
+	credit.offset_bottom = -28
+	add_child(credit)
+
 
 func _rows_for_list() -> PackedStringArray:
 	if _list == "strength":
