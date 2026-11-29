@@ -18,4 +18,4 @@
 
 ## 4. Hand test
 
-- [ ] 4.1 Run the Windows and macOS archives on real machines (owner) following the `BUILDING.md` checklist; verify the title screen and one full match work on each
+- [x] 4.1 Run the Windows and macOS archives on real machines (owner) following the `BUILDING.md` checklist; verify the title screen and one full match work on each
