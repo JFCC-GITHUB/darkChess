@@ -107,11 +107,7 @@ func _gui_input(event: InputEvent) -> void:
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
 			at = mouse.position
 			hit = true
-	elif event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed:
-			at = touch.position
-			hit = true
+	# No InputEventScreenTouch branch: Godot already emulates a left click from each tap, so handling both fired twice (select, then deselect).
 	if not hit:
 		return
 	var index := _index_at(at)
