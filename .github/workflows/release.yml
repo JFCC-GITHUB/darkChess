@@ -1,0 +1,39 @@
+# Builds the web zip and publishes a GitHub release when a v* tag is pushed,
+# then runs the Pages workflow (a release made with GITHUB_TOKEN does not trigger it).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GODOT: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and the export templates
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
+          curl -fsSL -o godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          install -m755 "$RUNNER_TEMP"/godot/Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
+          curl -fsSL -o templates.tpz $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q templates.tpz -d "$RUNNER_TEMP/templates"
+          dir=$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-4)
+          mkdir -p "$dir" && cp -r "$RUNNER_TEMP"/templates/templates/* "$dir/"
+      - name: Build the web zip
+        run: ./build web
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/banqi-*-web.zip --title "$GITHUB_REF_NAME" --generate-notes
+      - name: Deploy to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml
