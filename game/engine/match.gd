@@ -55,13 +55,45 @@ static func undo(state: Dictionary) -> Variant:
 	restored["quiet_plies"] = _quiet_from(kept)
 	restored["status"] = "in_progress"
 	restored["winner"] = ""
+	restored.erase("ended_by")
 	return restored
 
 static func resign(state: Dictionary, color: String) -> Dictionary:
 	var next: Dictionary = state.duplicate(true)
 	next["status"] = "won"
 	next["winner"] = Types.opposite(color)
+	next["ended_by"] = "resign"
 	return next
+
+static func summary(state: Dictionary) -> Dictionary:
+	var res := result(state)
+	var captured := {"red": 0, "black": 0}
+	for record in state["history"]:
+		if record["captured"] != null:
+			captured[str(record["captured"]["color"])] += 1
+	var reason := ""
+	if res["kind"] == "draw":
+		reason = "quiet-ply-limit"
+	elif res["kind"] == "win":
+		var loser := Types.opposite(str(res["winner"]))
+		if str(state.get("ended_by", "")) == "resign":
+			reason = "resign"
+		else:
+			reason = "capture-out"
+			for piece in state["board"]:
+				if piece != null and not piece["captured"] and piece["color"] == loser:
+					reason = "no-moves"
+					break
+	return {
+		"kind": res["kind"],
+		"winner": str(state["winner"]),
+		"moves": state["history"].size(),
+		"captured_red": captured["red"],
+		"captured_black": captured["black"],
+		"reason": reason,
+		"mode": str(state["mode"]),
+		"difficulty": str(state["ai_difficulty"]),
+	}
 
 static func legal_moves(state: Dictionary) -> Array:
 	return _generate(state)
