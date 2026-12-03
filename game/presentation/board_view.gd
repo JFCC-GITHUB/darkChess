@@ -9,6 +9,7 @@ const VIEW_COLS := 8
 const VIEW_ROWS := 4
 const SQUARES := VIEW_COLS * VIEW_ROWS
 const _MASK_SIZE := 16
+const _STACK_LAYERS := 3
 
 # A 16×16 disc. `#` is filled. The same mask for every piece.
 const _MASK: PackedStringArray = [
@@ -271,7 +272,16 @@ func _draw_piece(index: int, rect: Rect2, pixel: int) -> void:
 			rim = Theme.BLACK
 			ink = Theme.BLACK
 			glyph = str(_BLACK_GLYPH.get(type_name, ""))
-	_paint_mask(top_left + Vector2(pixel, pixel), pixel, Theme.SHADOW, Theme.SHADOW, Theme.SHADOW)
+	# Sprite stacking: the disc is a pile of identical flat layers, so it reads as a thick coin.
+	# Thickness shrinks when the cell has no spare room (very large windows).
+	var thick := mini(_STACK_LAYERS, int((rect.size.y - disc) / float(pixel)))
+	thick = maxi(thick, 0)
+	var lift := floorf(float(thick) * 0.5) * float(pixel)
+	top_left.y -= lift
+	var side := Theme.FACE_SIDE if face_up else Theme.HIDDEN_SIDE
+	_paint_solid(top_left + Vector2(float(pixel * 2), float(pixel * (thick + 1))), pixel, Theme.SHADOW)
+	for k in range(thick, 0, -1):
+		_paint_solid(top_left + Vector2(0.0, float(k * pixel)), pixel, rim if k == thick else side)
 	_paint_mask(top_left, pixel, body, cap, rim)
 	if not face_up or glyph.is_empty():
 		return
@@ -295,6 +305,15 @@ func _draw_piece(index: int, rect: Rect2, pixel: int) -> void:
 		font_size,
 		ink
 	)
+
+
+func _paint_solid(top_left: Vector2, pixel: int, color: Color) -> void:
+	var step := float(pixel)
+	for y in _MASK_SIZE:
+		var row := _MASK[y]
+		for x in _MASK_SIZE:
+			if row.substr(x, 1) == "#":
+				draw_rect(Rect2(top_left + Vector2(float(x) * step, float(y) * step), Vector2(step, step)), color)
 
 
 func _paint_mask(top_left: Vector2, pixel: int, body: Color, cap: Color, rim: Color) -> void:
