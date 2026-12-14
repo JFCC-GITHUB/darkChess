@@ -1,11 +1,27 @@
-# Builds the web zip and publishes a GitHub release when a v* tag is pushed,
-# then runs the Pages workflow (a release made with GITHUB_TOKEN does not trigger it).
+# Builds the web zip, publishes a GitHub release and deploys GitHub Pages.
+#
+# Three ways to start it, none of which needs anyone to push a tag:
+#  1. Merge to master a change to config/version in game/project.godot (the normal way:
+#     Claude Code bumps the version in a pull request and merges it). If tag v<version>
+#     does not exist yet, the release and its tag are created on the merged commit.
+#     If it already exists, nothing is published.
+#  2. "Run workflow" (workflow_dispatch) on master: releases v<config/version> if that
+#     tag does not exist yet.
+#  3. Pushing a tag v* by hand.
+# A release made with GITHUB_TOKEN does not trigger other workflows, so this one runs
+# the Pages workflow itself at the end.
 name: Release
 
 on:
   push:
+    branches: [master]
     tags: ['v*']
+    paths: ['game/project.godot', '.github/workflows/release.yml']
   workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -18,27 +34,49 @@ jobs:
       GODOT: 4.7.2-stable
     steps:
       - uses: actions/checkout@v4
+      - name: Decide the tag and whether to publish
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME; publish=true
+          else
+            version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot | head -1)
+            test -n "$version" || { echo "::error::no config/version in game/project.godot"; exit 1; }
+            tag=v$version
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+              publish=false
+              echo "::notice::$tag already exists, so nothing is published. Bump config/version to release."
+            else
+              publish=true
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag publish=$publish"
       - name: Install Godot and the export templates
+        if: steps.plan.outputs.publish == 'true'
         run: |
           base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
-          curl -fsSL -o godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip
+          curl -fsSL --retry 3 -o godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip
           unzip -q godot.zip -d "$RUNNER_TEMP/godot"
           install -m755 "$RUNNER_TEMP"/godot/Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
-          curl -fsSL -o templates.tpz $base/Godot_v${GODOT}_export_templates.tpz
+          curl -fsSL --retry 3 -o templates.tpz $base/Godot_v${GODOT}_export_templates.tpz
           unzip -q templates.tpz -d "$RUNNER_TEMP/templates"
           dir=$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-4)
           mkdir -p "$dir" && cp -r "$RUNNER_TEMP"/templates/templates/* "$dir/"
       - name: Build the web zip
+        if: steps.plan.outputs.publish == 'true'
         run: ./build web
       - name: Publish the release
+        if: steps.plan.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # A pushed tag names itself; a manual run uses v + config/version from project.godot.
-          if [ "$GITHUB_REF_TYPE" = tag ]; then TAG=$GITHUB_REF_NAME
-          else TAG=v$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot | head -1); fi
-          gh release create "$TAG" dist/banqi-*-web.zip --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: gh release create "$TAG" dist/banqi-*-web.zip --target "$GITHUB_SHA" --title "$TAG" --generate-notes
       - name: Deploy to GitHub Pages
+        if: steps.plan.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml
+        run: gh workflow run pages.yml --ref master
