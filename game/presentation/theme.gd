@@ -1,20 +1,25 @@
 extends RefCounted
 
-## Shared colors for the cream Banqi window. No nodes and no match fields.
+## Shared colors of the dusk look, and the rounded box the panels and buttons use. No match fields.
 
-const CREAM := Color("#F4E4C4")
-const PAGE := Color("#E7D3B0")
-const FRAME := Color("#C4A574")
-const INK := Color("#3A2E22")
-const HIDDEN := Color("#5E7C8A")
-const HIDDEN_CAP := Color("#7F9AAA")
-const HIDDEN_RIM := Color("#3E5560")
+const CREAM := Color("#140f23") # panel ground
+const PAGE := Color("#0c0a14")
+const FRAME := Color("#d4a237")
+const INK := Color("#e8e0f5") # text on the ground
+const HIDDEN := Color("#8a9ac8")
 const FACE := Color("#F7F3EA")
-const FACE_SIDE := Color("#D8CDB4")
-const HIDDEN_SIDE := Color("#4B6674")
-const RED := Color("#C4232A")
-const BLACK := Color("#1C1C1C")
-const SHADOW := Color(0, 0, 0, 0.25)
-const MARK_SELECTED := Color("#C4A046")
-const MARK_SLIDE := Color("#2F7D4A")
-const MARK_CAPTURE := Color("#A33B32")
+const RED := Color("#ff6b5b")
+const BLACK := Color("#8fd0ff") # the black side, readable on the dark ground
+const BUTTON := Color("#2b2140")
+const BUTTON_EDGE := Color("#6c5a8a")
+const CHOSEN := Color("#e67e22")
+const CHOSEN_EDGE := Color("#ffd27a")
+
+static func box(bg: Color, edge: Color, width: int = 2, margin: float = 6.0) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = edge
+	style.set_border_width_all(width)
+	style.set_corner_radius_all(12)
+	style.set_content_margin_all(margin)
+	return style

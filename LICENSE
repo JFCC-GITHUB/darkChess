@@ -15,13 +15,13 @@ only tells you which text applies to which part.
    File: LICENSES/PolyForm-Noncommercial-1.0.0.md
    https://polyformproject.org/licenses/noncommercial/1.0.0
    Covers all GDScript (*.gd), scenes (*.tscn), project and export files,
-   the Python scripts in python/, the build and play scripts, and the tests.
+   the build and play scripts, and the tests.
 
 2. Art, sound and documents: Creative Commons Attribution-NonCommercial-
    ShareAlike 4.0 International (CC BY-NC-SA 4.0)
    File: LICENSES/CC-BY-NC-SA-4.0.txt
    https://creativecommons.org/licenses/by-nc-sa/4.0/
-   Covers the fighter sprites (game/assets/fighters/, python/out/), the sounds
+   Covers the pixel art (game/assets/stacks/ and its models), the sounds
    the game synthesizes, and the documents (README files, BUILDING files,
    specs/, openspec/).
    Credit line to use: "Banqi 暗棋 by JFCC, https://github.com/JFCC-GITHUB/darkChess"

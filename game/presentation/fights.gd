@@ -180,6 +180,6 @@ func _draw_glyph(u: float) -> void:
 		return
 	var at := _to.lerp(_tray, u)
 	var box := Rect2((at - Vector2(24, 24)).round(), Vector2(48, 48))
-	draw_rect(box, Color(Palette.FACE, 0.95))
+	draw_rect(box, Color(Palette.CREAM, 0.95))
 	draw_rect(box, _ink, false, 3.0)
 	draw_string(font, Vector2(box.position.x, box.position.y + 36), _glyph, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 36, _ink)

@@ -7,7 +7,7 @@ Made in Taiwan 🇹🇼. A Taiwan-rules version of Banqi (暗棋, Chinese dark c
 play against the computer at five strength levels. The interface is in Traditional Chinese.
 
 ![Title screen](docs/screenshots/title.png)
-![A match against the computer](docs/screenshots/board.png)
+![A match on the Three Kingdoms board](docs/screenshots/board.png)
 
 ## Play
 
@@ -67,7 +67,7 @@ What was tested, and what was not. I could test on Linux and in Chrome only.
 | **Windows** | 64-bit (x86-64) Windows 10 or later ([Godot requirements](https://docs.godotengine.org/en/4.7/about/system_requirements.html)) | Not signed. SmartScreen shows "Windows protected your PC": choose **More info**, then **Run anyway**. **Not tested on real Windows.** |
 | **Linux** | 64-bit (x86-64), glibc 2.28 or newer (for example Debian 10, Ubuntu 20.04, RHEL 8 or newer), X11 or Wayland, a Vulkan or OpenGL graphics driver | Unpack, then run `./banqi`. Tested on Fedora, including with **no system fonts installed**. No ARM build. If the window does not open on an old graphics card or in a virtual machine, run `./banqi --rendering-method gl_compatibility`. Sound needs PulseAudio, PipeWire or ALSA. |
 | **macOS** | macOS 11 or later on Intel, macOS 13 or later on Apple Silicon (one universal app) | Ad-hoc signed, **not notarized**. Open `Banqi.app` once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**. On macOS 15 and later the old right-click → Open shortcut no longer works. Or run `xattr -dr com.apple.quarantine Banqi.app` in Terminal. **Not tested on a real Mac.** |
-| **Web** | A current Chrome, Edge, Firefox or Safari with WebGL 2, over **HTTPS** (or `localhost`) | The first visit reloads the page once; this turns on the threads the computer player needs. Firefox **private windows** block this, so use a normal window. Do not open `index.html` from a folder (`file://`). Sound starts after your first click. About 13 MB to download. Tested in Chrome only; Safari and phones are **not tested**, and the interface is not designed for touch. |
+| **Web** | A current Chrome, Edge, Firefox or Safari with WebGL 2, over **HTTPS** (or `localhost`) | The first visit reloads the page once; this turns on the threads the computer player needs. Firefox **private windows** block this, so use a normal window. Do not open `index.html` from a folder (`file://`). Sound starts after your first click. About 13 MB to download. Tested in Chrome only; Safari and real phones are **not tested**. |
 
 ## Run from source
 
@@ -100,12 +100,10 @@ and for hosting the web build.
 | --- | --- |
 | `game/engine/` | Rules, board, match state and the AI. No interface code. |
 | `game/presentation/` | Screens, board drawing, fight animations, sound synthesis. |
-| `game/assets/fighters/` | Fighter sprite sheets. |
 | `game/assets/stacks/` | Warriors, scenery and wooden pieces, made by `godot --headless --path game --script res://tools/bake.gd`; do not edit by hand. |
 | `game/tools/` | The models and baking script for those images; not shipped. |
 | `game/assets/fonts/` | The bundled pixel font and its licenses. |
 | `game/tests/` | The test suite. |
-| `python/` | Scripts that generate the fighter sprites (need [Pillow](https://python-pillow.org)). |
 | `specs/`, `openspec/` | Design specs and change proposals. |
 
 ## Privacy

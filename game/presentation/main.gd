@@ -349,15 +349,15 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 		glyph,
 		ink,
 		hud.skip_fights,
-		_fighter(state["board"][winner_sq]),
-		_fighter(captured),
+		_fight_piece(state["board"][winner_sq]),
+		_fight_piece(captured),
 		winner_sq == from_sq,
 	)
 	board.away = winner_sq
 	if not fights.uses_cues():
 		audio.play("fight")
 
-func _fighter(piece: Dictionary) -> Dictionary:
+func _fight_piece(piece: Dictionary) -> Dictionary:
 	return {"type": str(piece["type"]), "color": str(piece["color"])}
 
 func _on_fight_finished() -> void:

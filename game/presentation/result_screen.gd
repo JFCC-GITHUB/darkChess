@@ -153,7 +153,7 @@ func on_key(keycode: Key) -> bool:
 
 func _build() -> void:
 	var backdrop := ColorRect.new()
-	backdrop.color = Colors.CREAM
+	backdrop.color = Color(Colors.CREAM, 0.88) # the finished board stays in sight
 	_fill(backdrop)
 	backdrop.show_behind_parent = true
 	add_child(backdrop)
