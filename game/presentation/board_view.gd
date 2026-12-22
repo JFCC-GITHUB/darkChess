@@ -137,13 +137,18 @@ func _draw() -> void:
 		if entry is int and entry >= 0 and entry < SQUARES:
 			last_set[entry] = true
 	var mark_at := {}
+	var next_at := {}
 	for entry in _marks:
 		if entry is Dictionary and entry.get("to") is int:
 			var to: int = entry["to"]
 			if to >= 0 and to < SQUARES:
 				mark_at[to] = str(entry.get("kind", ""))
+				if entry.get("next", false):
+					next_at[to] = true
 	for index in SQUARES:
 		var at := _origin(index, metrics)
+		if next_at.has(index):
+			draw_rect(Rect2(at, step), Color(Theme.MARK_CAPTURE, 0.45))
 		if last_set.has(index):
 			_draw_corner_blocks(at, cell, pixel)
 		if index == _selected:

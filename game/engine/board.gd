@@ -129,6 +129,8 @@ static func decode(notation: String) -> Dictionary:
 		"turn": turn,
 		"first_player_color": "",
 		"mode": "pvp",
+		"rules": "standard",
+		"chain": -1,
 		"ai_difficulty": "",
 		"ai_color": "",
 		"history": [],

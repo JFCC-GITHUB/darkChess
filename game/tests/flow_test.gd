@@ -24,12 +24,12 @@ func run() -> Dictionary:
 	h.ok(main.welcome.size.x > 100.0 and main.welcome.size.y > 100.0, "title covers the window")
 	h.ok(not main.board.visible, "board hidden")
 	h.ok(not main.hud.visible, "hud hidden")
-	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "stats", "sound_options"]), "title row ids")
+	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "rules", "stats", "sound_options"]), "title row ids")
 	h.eq([Copy.text("two_players"), Copy.text("computer")], ["兩人對弈", "對電腦"], "title rows")
 	h.eq(main.welcome._STRENGTH_ROWS.size(), 6, "five levels plus back")
 	h.eq([Copy.text("beginner"), Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("master"), Copy.text("back")],
 		["入門", "休閒", "標準", "挑戰", "大師", "返回"], "strength rows")
-	h.eq(Copy.PHRASES.size(), 55, "55 phrases")
+	h.eq(Copy.PHRASES.size(), 60, "60 phrases")
 	for id in Copy.PHRASES:
 		if id != "title":
 			h.ok(Copy.icon_ids().has(id), "icon for phrase " + id)
@@ -39,17 +39,15 @@ func run() -> Dictionary:
 		h.eq(m.length(), 256, "mask size " + id)
 		h.ok(not seen.has(m), "distinct mask " + id)
 		seen[m] = true
-	h.eq(Copy.icon_ids().size(), 54, "54 icons")
+	h.eq(Copy.icon_ids().size(), 59, "59 icons")
 	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
-	main.welcome._on_key(KEY_DOWN)
-	main.welcome._on_key(KEY_DOWN)
-	main.welcome._on_key(KEY_DOWN)
-	main.welcome._on_key(KEY_DOWN)
-	h.eq(main.welcome._index, 3, "down stops")
-	main.welcome._on_key(KEY_UP)
-	main.welcome._on_key(KEY_UP)
+	for i in 6:
+		main.welcome._on_key(KEY_DOWN)
+	h.eq(main.welcome._index, 4, "down stops")
+	for i in 3:
+		main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 1, "up to computer")
 	main.welcome._on_key(KEY_ENTER)
 	h.eq(main.welcome._list, "strength", "strength list")
@@ -283,6 +281,7 @@ func run() -> Dictionary:
 	reload.free()
 	tone.free()
 	_finish_flow(h, main)
+	_chain_flow(h, main, tree)
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")
@@ -334,7 +333,7 @@ func _finish_flow(h, main) -> void:
 	main._on_new_match()
 	h.eq(main.stats["pvp"]["games"], 1, "leaving the title keeps it")
 	main.welcome.open_title()
-	main.welcome._index = 2
+	main.welcome._index = 3
 	main.welcome._confirm()
 	h.ok(main.stats_screen.is_open(), "stats from title")
 	main.stats_screen.on_key(KEY_ESCAPE)
@@ -343,4 +342,51 @@ func _finish_flow(h, main) -> void:
 	main._on_square(0)
 	main._on_new_match()
 	h.eq(main.stats["pvp"]["games"], 1, "abandoned match records nothing")
+
+# Picking the rules on the title screen, then chaining by taps, the stop button and undo.
+func _chain_flow(h, main, tree: SceneTree) -> void:
+	main._on_new_match()
+	h.eq(main.welcome.rules, "standard", "standard by default")
+	await_layout(tree)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.global_position = main.welcome._rules_labels[2].get_global_rect().get_center()
+	main.welcome._gui_input(click)
+	h.eq(main.welcome.rules, "dark", "tap picks dark chain")
+	h.ok(main.welcome.is_open() and main.state.is_empty(), "picking rules deals nothing")
+	main.welcome._index = 2
+	main.welcome._on_key(KEY_ENTER)
+	h.eq(main.welcome.rules, "standard", "enter cycles")
+	main.welcome._on_key(KEY_LEFT)
+	main.welcome._on_key(KEY_LEFT)
+	h.eq(main.welcome.rules, "chain", "left cycles back")
+	main.welcome._index = 0
+	main.welcome._on_key(KEY_ENTER)
+	h.eq(main.state.get("rules", ""), "chain", "match carries the rules")
+	main.hud.skip_fights = true
+	var board: Array = main.state["board"]
+	for i in 32:
+		board[i] = null
+	for spot in [[0, "general", "red"], [1, "advisor", "black"], [2, "advisor", "black"], [6, "horse", "black"], [31, "cannon", "black"]]:
+		board[spot[0]] = {"type": spot[1], "color": spot[2], "face_up": true, "captured": false}
+	main.state["turn"] = "red"
+	main._on_square(0)
+	main._on_square(1)
+	main.fights._complete()
+	h.eq([main.state["chain"], main.selected], [1, 1], "eater stays selected")
+	h.ok(main.hud._stop_row.visible, "stop offered")
+	h.ok(not main.chain_banner.visible, "no banner for one")
+	main._on_square(31)
+	h.eq(main.state["chain"], 1, "other taps do nothing mid-chain")
+	main._on_square(2)
+	main.fights._complete()
+	h.ok(main.chain_banner.visible, "banner from the second")
+	h.eq(main.chain_banner.text, "連吃 ×2", "banner counts")
+	main._on_stop()
+	h.eq([main.state["turn"], main.state["chain"], main.selected], ["black", -1, -1], "stop ends the turn")
+	h.ok(not main.hud._stop_row.visible and not main.chain_banner.visible, "stop and banner gone")
+	main._on_undo()
+	h.eq([main.state["turn"], main.state["chain"], main.state["history"].size()], ["red", -1, 0], "one undo takes back the whole chain")
+	h.eq(main.state["rules"], "chain", "undo keeps the rules")
 

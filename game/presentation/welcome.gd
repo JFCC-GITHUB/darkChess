@@ -10,11 +10,16 @@ signal row_confirmed
 
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
-const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "stats", "sound_options"]
+const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "stats", "sound_options"]
+const Types = preload("res://engine/types.gd")
 const AiLevels = preload("res://engine/ai_levels.gd")
 const _STRENGTH_ROWS: PackedStringArray = ["beginner", "casual", "standard", "challenging", "master", "back"]
 const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
 
+## Rules for the next match; kept while the game runs, standard at every launch.
+var rules: String = "standard"
+
+var _rules_labels: Array[Label] = []
 var _list: String = "title"
 var _index: int = 0
 var _blink_on: bool = true
@@ -58,6 +63,14 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var hit := _row_at(mouse.global_position)
 	if hit < 0:
+		return
+	if _rows_for_list()[hit] == "rules":
+		for i in _rules_labels.size():
+			if _rules_labels[i].get_global_rect().has_point(mouse.global_position):
+				_index = hit
+				_paint_markers()
+				_set_rules(Types.RULES[i])
+				accept_event()
 		return
 	_index = hit
 	_blink_on = true
@@ -143,6 +156,7 @@ func _show_list() -> void:
 		row.queue_free()
 	_rows.clear()
 	_markers.clear()
+	_rules_labels.clear()
 	var names := _rows_for_list()
 	if _index >= names.size():
 		_index = 0
@@ -158,18 +172,55 @@ func _show_list() -> void:
 		marker.add_theme_font_size_override("font_size", 36)
 		marker.add_theme_color_override("font_color", Colors.RED)
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var caption := Label.new()
-		caption.text = Copy.text(name)
-		caption.add_theme_font_size_override("font_size", 36)
-		caption.add_theme_color_override("font_color", Colors.INK)
-		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(marker)
-		row.add_child(Copy.make_icon(name, 2))
-		row.add_child(caption)
+		if name == "rules":
+			for id in Types.RULES:
+				var choice := _row_label(Copy.text("rules_" + id), 28)
+				row.add_child(choice)
+				_rules_labels.append(choice)
+		else:
+			row.add_child(Copy.make_icon(name, 2))
+			row.add_child(_row_label(Copy.text(name), 36))
 		_list_box.add_child(row)
 		_rows.append(row)
 		_markers.append(marker)
+	_paint_rules()
 	_paint_markers()
+
+
+func _row_label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Colors.INK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## The chosen rules are red in a red box, the others plain ink.
+func _paint_rules() -> void:
+	for i in _rules_labels.size():
+		var on: bool = Types.RULES[i] == rules
+		var box := StyleBoxFlat.new()
+		box.bg_color = Colors.FACE if on else Color(0, 0, 0, 0)
+		box.border_color = Colors.RED if on else Colors.FRAME
+		box.set_border_width_all(4 if on else 2)
+		box.content_margin_left = 16
+		box.content_margin_right = 16
+		box.content_margin_top = 8
+		box.content_margin_bottom = 8
+		_rules_labels[i].add_theme_stylebox_override("normal", box)
+		_rules_labels[i].add_theme_color_override("font_color", Colors.RED if on else Colors.INK)
+
+
+func _set_rules(id: String) -> void:
+	rules = id
+	_paint_rules()
+	row_confirmed.emit()
+
+
+func _cycle_rules(delta: int) -> void:
+	_set_rules(Types.RULES[posmod(Types.RULES.find(rules) + delta, Types.RULES.size())])
 
 
 func _paint_markers() -> void:
@@ -190,6 +241,10 @@ func _on_key(keycode: Key) -> bool:
 			_move(-1)
 		KEY_DOWN, KEY_S:
 			_move(1)
+		KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D:
+			if _rows_for_list()[_index] != "rules":
+				return false
+			_cycle_rules(-1 if keycode == KEY_LEFT or keycode == KEY_A else 1)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			_confirm()
 		KEY_ESCAPE:
@@ -213,19 +268,23 @@ func _move(delta: int) -> void:
 
 
 func _confirm() -> void:
+	if _list == "title" and _TITLE_ROWS[_index] == "rules":
+		_cycle_rules(1)
+		return
 	row_confirmed.emit()
 	if _list == "title":
-		if _index == 0:
-			confirmed_pvp.emit()
-		elif _index == 2:
-			stats_requested.emit()
-		elif _index == 3:
-			options_requested.emit()
-		else:
-			_list = "strength"
-			_index = 0
-			_blink_on = true
-			_show_list()
+		match _TITLE_ROWS[_index]:
+			"two_players":
+				confirmed_pvp.emit()
+			"stats":
+				stats_requested.emit()
+			"sound_options":
+				options_requested.emit()
+			_:
+				_list = "strength"
+				_index = 0
+				_blink_on = true
+				_show_list()
 		return
 	if _index >= _DIFFICULTIES.size():
 		_go_title()

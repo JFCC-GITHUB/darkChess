@@ -47,7 +47,7 @@ static func unseen(state: Dictionary) -> Dictionary:
 ## history (its records hold the hidden layout) and no seed (it determines the shuffle).
 static func public_view(state: Dictionary) -> Dictionary:
 	var view := {}
-	for k in ["turn", "first_player_color", "mode", "ai_difficulty", "ai_color", "quiet_plies", "status", "winner"]:
+	for k in ["turn", "first_player_color", "mode", "ai_difficulty", "ai_color", "rules", "chain", "quiet_plies", "status", "winner"]:
 		if state.has(k):
 			view[k] = state[k]
 	view["history"] = []

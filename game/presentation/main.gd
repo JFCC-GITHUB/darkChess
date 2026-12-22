@@ -12,6 +12,8 @@ const OptionsScript = preload("res://presentation/options.gd")
 const ResultScript = preload("res://presentation/result_screen.gd")
 const StatsScript = preload("res://presentation/stats_screen.gd")
 const Stats = preload("res://engine/stats.gd")
+const Copy = preload("res://presentation/copy.gd")
+const Colors = preload("res://presentation/theme.gd")
 
 const RED := {
 	"general": "帥", "advisor": "仕", "elephant": "相", "chariot": "俥",
@@ -38,6 +40,7 @@ var welcome: Control
 var board: Control
 var hud: Control
 var fights: Control
+var chain_banner: Label
 var audio: Node
 var options: Control
 var result_screen: Control
@@ -62,7 +65,8 @@ func _ready() -> void:
 	result_screen = ResultScript.new()
 	stats_screen = StatsScript.new()
 	stats = Stats.load_from(stats_path)
-	for node in [audio, board, hud, fights, welcome, ai_timer, options, result_screen, stats_screen]:
+	chain_banner = _make_chain_banner()
+	for node in [audio, board, hud, fights, chain_banner, welcome, ai_timer, options, result_screen, stats_screen]:
 		add_child(node)
 	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
 	for node in [board, hud, fights, welcome, options, result_screen, stats_screen]:
@@ -78,6 +82,7 @@ func _ready() -> void:
 	hud.new_match_pressed.connect(_on_new_match)
 	hud.skip_toggled.connect(_on_skip)
 	hud.options_pressed.connect(_on_options_pressed)
+	hud.stop_pressed.connect(_on_stop)
 	welcome.options_requested.connect(options.open)
 	welcome.stats_requested.connect(_open_stats.bind(false))
 	result_screen.new_match_requested.connect(_on_result_new_match)
@@ -116,6 +121,28 @@ func _apply_layout() -> void:
 	_fill_side(hud, 0.75, 1.0)
 
 
+## "連吃 ×N" in the margin above the board, over the fight stage.
+func _make_chain_banner() -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.layout_mode = 1
+	label.anchor_left = 0.375
+	label.anchor_right = 0.375
+	label.offset_top = 8
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.add_theme_font_size_override("font_size", 48)
+	label.add_theme_color_override("font_color", Colors.RED)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Colors.CREAM
+	box.border_color = Colors.RED
+	box.set_border_width_all(4)
+	box.content_margin_left = 24
+	box.content_margin_right = 24
+	label.add_theme_stylebox_override("normal", box)
+	label.visible = false
+	return label
+
+
 func _fill_side(node: Control, left: float, right: float) -> void:
 	node.anchor_left = left
 	node.anchor_top = 0.0
@@ -148,33 +175,42 @@ func _process(_delta: float) -> void:
 		return
 	_commit(move, true)
 
+func _ai_turn() -> bool:
+	return state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] == state["ai_color"]
+
 func _on_square(index: int) -> void:
 	if welcome.is_open() or _busy() or state.is_empty() or state["status"] != "in_progress":
 		return
-	if state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] == state["ai_color"]:
+	if _ai_turn():
 		return
+	for move in Match.legal_moves(state):
+		if move.has("from") and int(move["from"]) == selected and int(move["to"]) == index:
+			_commit(move, false)
+			return
 	var piece = state["board"][index]
+	if state["chain"] >= 0:
+		# Mid-chain only a marked target or the stop button does anything.
+		if index != selected:
+			audio.play("refuse")
+		return
 	if piece != null and not piece["face_up"]:
 		_commit({"kind": "flip", "square": index}, false)
 		return
+	var own: bool = piece != null and piece["face_up"] and piece["color"] == state["turn"]
 	if selected < 0:
-		if piece != null and piece["face_up"] and piece["color"] == state["turn"]:
+		if own:
 			selected = index
 			_paint()
 		return
-	var chosen: Dictionary = {}
-	for move in Match.legal_moves(state):
-		if str(move["kind"]) != "flip" and int(move["from"]) == selected and int(move["to"]) == index:
-			chosen = move
-			break
-	if not chosen.is_empty():
-		_commit(chosen, false)
-	else:
-		var own: bool = piece != null and piece["face_up"] and piece["color"] == state["turn"]
-		if not own:
-			audio.play("refuse")
-		selected = -1
-		_paint()
+	if not own:
+		audio.play("refuse")
+	selected = -1
+	_paint()
+
+func _on_stop() -> void:
+	if welcome.is_open() or _busy() or state.is_empty() or state["status"] != "in_progress" or _ai_turn():
+		return
+	_commit({"kind": "stop"}, false)
 
 func _commit(move: Dictionary, from_ai: bool) -> void:
 	if state.is_empty():
@@ -184,26 +220,41 @@ func _commit(move: Dictionary, from_ai: bool) -> void:
 		return
 	state = applied["state"]
 	selected = -1
-	last = [int(move["square"])] if move["kind"] == "flip" else [int(move["from"]), int(move["to"])]
+	if move["kind"] != "stop":
+		last = _move_squares(move)
 	_paint()
+	var kind := str(move["kind"])
 	var fight := str(applied["record"].get("fight", ""))
+	if kind == "flip" or kind == "strike":
+		audio.play("flip")
 	if fight != "" and applied["record"]["captured"] != null:
 		_play_fight(applied["record"], move)
 		return
-	audio.play("flip" if move["kind"] == "flip" else "slide")
+	if kind == "slide":
+		audio.play("slide")
+	elif kind == "stop":
+		audio.play("click")
 	_maybe_finish()
 	if not from_ai:
 		_maybe_ai()
 	else:
 		_paint()
 
+func _move_squares(move: Dictionary) -> Array:
+	return [int(move["square"])] if move["kind"] == "flip" else [int(move["from"]), int(move["to"])]
+
 func _play_fight(record: Dictionary, move: Dictionary) -> void:
 	var captured: Dictionary = record["captured"]
 	const Theme = preload("res://presentation/theme.gd")
 	var glyph: String = RED[captured["type"]] if captured["color"] == "red" else BLACK[captured["type"]]
 	var ink: Color = Theme.RED if captured["color"] == "red" else Theme.BLACK
-	var to_sq := int(move["to"])
+	var winner_sq := int(move["to"])
+	var to_sq := winner_sq
 	var from_sq := int(move["from"])
+	# A failed strike: the revealed piece stays where it is and beats the one that came at it.
+	if captured["color"] == record["mover"]:
+		to_sq = from_sq
+		from_sq = winner_sq
 	var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(str(captured["color"]))
 	var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
 	fights.play(
@@ -214,7 +265,7 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 		glyph,
 		ink,
 		hud.skip_fights,
-		_fighter(state["board"][to_sq]),
+		_fighter(state["board"][winner_sq]),
 		_fighter(captured),
 	)
 	if not fights.uses_cues():
@@ -307,12 +358,14 @@ func _start_worker() -> void:
 func _on_undo() -> void:
 	if _busy() or state.is_empty():
 		return
-	var twice: bool = state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] != state["ai_color"] and state["history"].size() >= 2
-	var next = Match.undo(state)
+	# Undo takes back whole turns: a chain goes in one press.
+	var twice: bool = state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] != state["ai_color"] \
+		and state["chain"] < 0 and state["history"].size() >= 2
+	var next = _undo_turn(state)
 	if next == null:
 		return
 	if twice:
-		var second = Match.undo(next)
+		var second = _undo_turn(next)
 		if second != null:
 			next = second
 	state = next
@@ -327,12 +380,18 @@ func _on_undo() -> void:
 	audio.play("undo")
 	_paint()
 
+func _undo_turn(match_state: Dictionary) -> Variant:
+	var next = Match.undo(match_state)
+	while next != null and next["chain"] >= 0:
+		next = Match.undo(next)
+	return next
+
 func _last_squares(match_state: Dictionary) -> Array:
 	var history: Array = match_state["history"]
-	if history.is_empty():
-		return []
-	var move: Dictionary = history[history.size() - 1]["move"]
-	return [int(move["square"])] if move["kind"] == "flip" else [int(move["from"]), int(move["to"])]
+	for i in range(history.size() - 1, -1, -1):
+		if history[i]["move"]["kind"] != "stop":
+			return _move_squares(history[i]["move"])
+	return []
 
 func _on_resign() -> void:
 	if state.is_empty() or str(state.get("turn", "")) == "":
@@ -386,10 +445,10 @@ func _on_skip(on: bool) -> void:
 		audio.stop_fight()
 
 func _start_pvp() -> void:
-	_begin({"seed": _seed(), "mode": "pvp"})
+	_begin({"seed": _seed(), "mode": "pvp", "rules": welcome.rules})
 
 func _start_pvc(difficulty: String) -> void:
-	_begin({"seed": _seed(), "mode": "pvc", "ai_difficulty": difficulty})
+	_begin({"seed": _seed(), "mode": "pvc", "ai_difficulty": difficulty, "rules": welcome.rules})
 
 func _begin(settings: Dictionary) -> void:
 	suppress_fight_end = true
@@ -423,6 +482,7 @@ func _drop_to_title() -> void:
 	last = []
 	board.set_board_visible(false)
 	hud.set_hud_visible(false)
+	chain_banner.hide()
 	welcome.open_title()
 
 func _cancel_worker() -> void:
@@ -438,13 +498,19 @@ func _busy() -> bool:
 func _paint() -> void:
 	if state.is_empty():
 		return
+	var chaining: bool = state["chain"] >= 0 and state["status"] == "in_progress" and not _ai_turn()
+	if chaining:
+		selected = state["chain"]
 	var marks: Array = []
 	if selected >= 0:
 		for move in Match.legal_moves(state):
-			if str(move["kind"]) == "flip" or int(move.get("from", -1)) != selected:
+			if int(move.get("from", -1)) != selected:
 				continue
 			var kind := "capture" if str(move["kind"]) != "slide" else "slide"
-			marks.append({"to": int(move["to"]), "kind": kind})
+			marks.append({"to": int(move["to"]), "kind": kind, "next": chaining})
+	var eaten := Match.chain_count(state)
+	chain_banner.visible = eaten >= 2
+	chain_banner.text = "%s ×%d" % [Copy.text("chain"), eaten]
 	board.show_match(state, marks, selected, last)
 	hud.show_match(state, _tray("red"), _tray("black"))
 

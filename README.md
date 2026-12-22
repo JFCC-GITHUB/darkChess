@@ -34,6 +34,15 @@ Banqi is played on a 4 × 8 board. All 32 pieces start face down and shuffled.
 - The Cannon captures by jumping over exactly one piece, face up or face down, in a straight line.
 - You win by capturing all enemy pieces or leaving the opponent with no legal move.
 
+The start screen offers three rule sets (the default, 標準, is the rules above):
+
+- **明棋連吃 (chain capture):** after a capture, the same piece may keep capturing face-up enemies, without
+  limit; a cannon still needs exactly one screen. Press 停手 to stop; the turn ends by itself when nothing is
+  left to capture. No stepping onto an empty square during a chain.
+- **暗棋連吃 (blind capture):** chain capture, plus a face-up piece (not a cannon) may attack an adjacent
+  face-down piece. An enemy it can beat is captured and the chain may go on; an enemy it cannot beat removes the
+  attacker and stays face-up; your own piece is only revealed, and the turn ends.
+
 The full rules and the reasoning behind them are in
 [`specs/001-banqi-combat-game/spec.md`](specs/001-banqi-combat-game/spec.md).
 
