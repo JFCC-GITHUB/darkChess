@@ -146,6 +146,9 @@ func _draw() -> void:
 				if entry.get("next", false):
 					next_at[to] = true
 	for index in SQUARES:
+		_draw_piece(index, Rect2(_origin(index, metrics), step), pixel)
+	# Marks go over the pieces: in a large cell the disc fills it and would hide them.
+	for index in SQUARES:
 		var at := _origin(index, metrics)
 		if next_at.has(index):
 			draw_rect(Rect2(at, step), Color(Theme.MARK_CAPTURE, 0.45))
@@ -157,8 +160,6 @@ func _draw() -> void:
 			var kind: String = mark_at[index]
 			var rim := Theme.MARK_CAPTURE if kind == "capture" else Theme.MARK_SLIDE
 			_draw_outline(at, cell, pixel, rim)
-	for index in SQUARES:
-		_draw_piece(index, Rect2(_origin(index, metrics), step), pixel)
 
 
 func _draw_frame(metrics: Dictionary) -> void:
