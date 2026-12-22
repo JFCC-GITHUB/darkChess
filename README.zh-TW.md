@@ -7,7 +7,7 @@
 遊戲介面為正體中文。
 
 ![標題畫面](docs/screenshots/title.png)
-![與電腦對弈](docs/screenshots/board.png)
+![三國模式對局](docs/screenshots/board.png)
 
 ## 開始遊玩
 
@@ -63,7 +63,7 @@
 | **Windows** | 64 位元（x86-64）Windows 10 以上（[Godot 系統需求](https://docs.godotengine.org/en/4.7/about/system_requirements.html)） | 未簽章。SmartScreen 會顯示「Windows 已保護您的電腦」，請按**其他資訊**，再按**仍要執行**。**尚未在真實的 Windows 上測試。** |
 | **Linux** | 64 位元（x86-64）、glibc 2.28 以上（例如 Debian 10、Ubuntu 20.04、RHEL 8 以上）、X11 或 Wayland、Vulkan 或 OpenGL 顯示驅動程式 | 解壓縮後執行 `./banqi`。已在 Fedora 測試，**包含完全沒有安裝系統字型的情況**。沒有 ARM 版。若在舊顯示卡或虛擬機器上視窗打不開，請改用 `./banqi --rendering-method gl_compatibility`。聲音需要 PulseAudio、PipeWire 或 ALSA。 |
 | **macOS** | Intel 機型需 macOS 11 以上，Apple 晶片機型需 macOS 13 以上（單一通用 App） | 已做 ad-hoc 簽章，但**未經 Apple 公證**。先開啟一次 `Banqi.app`，再到**系統設定 → 隱私權與安全性**，按**仍要打開**（Open Anyway）。macOS 15 以後，舊的「按右鍵 → 打開」已經沒有用。也可以在終端機執行 `xattr -dr com.apple.quarantine Banqi.app`。**尚未在真實的 Mac 上測試。** |
-| **網頁** | 目前版本的 Chrome、Edge、Firefox 或 Safari，支援 WebGL 2，並且使用 **HTTPS**（或 `localhost`） | 第一次造訪時，頁面會自動重新載入一次，這是為了啟用電腦對手需要的多執行緒。Firefox 的**隱私視窗**會擋掉這個功能，請改用一般視窗。請不要直接從資料夾（`file://`）開啟 `index.html`。聲音在你第一次點擊後才會開始。下載量約 13 MB。只在 Chrome 測試過；Safari 與手機**尚未測試**，介面也不是為觸控設計的。 |
+| **網頁** | 目前版本的 Chrome、Edge、Firefox 或 Safari，支援 WebGL 2，並且使用 **HTTPS**（或 `localhost`） | 第一次造訪時，頁面會自動重新載入一次，這是為了啟用電腦對手需要的多執行緒。Firefox 的**隱私視窗**會擋掉這個功能，請改用一般視窗。請不要直接從資料夾（`file://`）開啟 `index.html`。聲音在你第一次點擊後才會開始。下載量約 13 MB。只在 Chrome 測試過；Safari 與手機實機**尚未測試**。 |
 
 ## 從原始碼執行
 
@@ -95,12 +95,10 @@ godot --headless --path game --script res://tests/run.gd
 | --- | --- |
 | `game/engine/` | 規則、棋盤、對局狀態與電腦對手，不含介面程式。 |
 | `game/presentation/` | 畫面、棋盤繪製、對決動畫、音效合成。 |
-| `game/assets/fighters/` | 角色像素動畫圖。 |
 | `game/assets/stacks/` | 三國模式與木頭棋子的圖，由 `godot --headless --path game --script res://tools/bake.gd` 產生，請勿手改。 |
 | `game/tools/` | 上面那些圖的原始模型與烘圖程式，不打包進遊戲。 |
 | `game/assets/fonts/` | 內建像素字型與其授權文件。 |
 | `game/tests/` | 測試。 |
-| `python/` | 產生角色像素圖的指令碼（需要 [Pillow](https://python-pillow.org)）。 |
 | `specs/`、`openspec/` | 設計規格與變更提案。 |
 
 ## 隱私

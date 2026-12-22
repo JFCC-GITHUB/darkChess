@@ -11,6 +11,7 @@ signal view_changed(id: String)
 
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
+const Scene = preload("res://presentation/sanguo_board_view.gd")
 const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "view", "stats", "sound_options"]
 const Types = preload("res://engine/types.gd")
 ## Title rows that pick one of several values; the value lives in the variable of the same name.
@@ -32,6 +33,7 @@ var _rows: Array[Control] = []
 var _markers: Array[Label] = []
 
 var _list_box: VBoxContainer
+var _scene: Control
 var _blink: Timer
 
 
@@ -104,28 +106,36 @@ func _anchor_fill(node: Control) -> void:
 
 
 func _build() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Colors.CREAM
-	_anchor_fill(backdrop)
-	# Parent _draw runs after children that show behind it, so the frame stays on the cream.
-	backdrop.show_behind_parent = true
-	add_child(backdrop)
+	# The courtyard itself, with nobody on it, is the title's background.
+	_scene = Scene.new()
+	# Parent _draw runs after children that show behind it, so the frame stays on top.
+	_scene.show_behind_parent = true
+	add_child(_scene)
+	_anchor_fill(_scene)
+	_scene.portrait = size.y > size.x
 
 	var center := CenterContainer.new()
 	_anchor_fill(center)
 	add_child(center)
 
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", Colors.box(Color(Colors.CREAM, 0.93), Colors.FRAME, 3, 28))
+	center.add_child(panel)
+
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 28)
+	column.add_theme_constant_override("separation", 24)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(column)
+	panel.add_child(column)
 
 	var title := Label.new()
 	title.text = Copy.text("title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 72)
-	title.add_theme_color_override("font_color", Colors.INK)
+	title.add_theme_color_override("font_color", Colors.RED)
+	title.add_theme_color_override("font_outline_color", Color("2a0a0a"))
+	title.add_theme_constant_override("outline_size", 16)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
 
@@ -204,22 +214,17 @@ func _row_label(text: String, font_size: int) -> Label:
 	return label
 
 
-## The chosen value of each row is red in a red box, the others plain ink.
+## The chosen value of each row is lit orange.
 func _paint_choices() -> void:
 	for name in _choice_labels:
 		for i in _choice_labels[name].size():
 			var label: Label = _choice_labels[name][i]
 			var on: bool = _CHOICES[name][i] == get(name)
-			var box := StyleBoxFlat.new()
-			box.bg_color = Colors.FACE if on else Color(0, 0, 0, 0)
-			box.border_color = Colors.RED if on else Colors.FRAME
-			box.set_border_width_all(4 if on else 2)
+			var box := Colors.box(Colors.CHOSEN if on else Colors.BUTTON, Colors.CHOSEN_EDGE if on else Colors.BUTTON_EDGE, 3 if on else 2, 8)
 			box.content_margin_left = 16
 			box.content_margin_right = 16
-			box.content_margin_top = 8
-			box.content_margin_bottom = 8
 			label.add_theme_stylebox_override("normal", box)
-			label.add_theme_color_override("font_color", Colors.RED if on else Colors.INK)
+			label.add_theme_color_override("font_color", Color.WHITE if on else Colors.INK)
 
 
 func _set_choice(name: String, id: String) -> void:
@@ -313,6 +318,8 @@ func _go_title() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
+		if _scene != null:
+			_scene.portrait = size.y > size.x
 		queue_redraw()
 
 

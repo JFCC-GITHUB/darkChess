@@ -86,10 +86,7 @@ func _ready() -> void:
 	_stop_row = _button_row("stop_chain", stop)
 	_stop_row.visible = false
 	actions.add_child(_stop_row)
-	var stop_style := (stop.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	stop_style.border_color = BanqiTheme.RED
-	stop_style.set_border_width_all(4)
-	stop_style.set_content_margin_all(10)
+	var stop_style := BanqiTheme.box(Color("c0392b"), BanqiTheme.CHOSEN_EDGE, 3, 10)
 	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 		stop.add_theme_stylebox_override(state_name, stop_style)
 
@@ -279,12 +276,7 @@ func _cream_button(text: String) -> Button:
 	button.text = text
 	# Keys belong to the board, the title, and the sound overlay, never to a focused button.
 	button.focus_mode = Control.FOCUS_NONE
-	var style := StyleBoxFlat.new()
-	style.bg_color = BanqiTheme.CREAM
-	style.border_color = BanqiTheme.INK
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(0)
-	style.set_content_margin_all(6)
+	var style := BanqiTheme.box(BanqiTheme.BUTTON, BanqiTheme.BUTTON_EDGE)
 	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state_name, style)
 	_ink_button_font(button)

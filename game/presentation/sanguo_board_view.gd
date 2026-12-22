@@ -40,7 +40,7 @@ func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> 
 
 func _process(delta: float) -> void:
 	super(delta)
-	if visible:
+	if is_visible_in_tree():
 		_time += delta
 		_moon = move_toward(_moon, _moon_target, delta * 0.7)
 		queue_redraw()
