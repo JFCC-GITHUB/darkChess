@@ -1,11 +1,14 @@
-# Publishes the web build from the latest GitHub release to GitHub Pages.
-# The web build is not committed to git; it is downloaded from the release.
+# Publishes GitHub Pages: the latest release at the site root, and a build of master under /lab/
+# to try on a phone before a release. Web builds are not committed to git.
 name: Pages
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['game/**', 'build', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
@@ -34,6 +37,31 @@ jobs:
           unzip -q banqi-*-web.zip -d site
           test -f site/index.html
           test -f site/LICENSE
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          path: src
+      # A broken master must not take the released game down, so this step may fail.
+      - name: Build master for /lab/
+        continue-on-error: true
+        env:
+          GODOT: 4.7.2-stable
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
+          curl -fsSL --retry 3 -o godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          sudo install -m755 "$RUNNER_TEMP"/godot/Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
+          curl -fsSL --retry 3 -o templates.tpz $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q templates.tpz -d "$RUNNER_TEMP/templates"
+          dir=$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-4)
+          mkdir -p "$dir" && cp -r "$RUNNER_TEMP"/templates/templates/* "$dir/"
+          cd src
+          # Its own name keeps the service worker cache, settings and stats apart from the released game.
+          sha=$(git rev-parse --short HEAD)
+          sed -i -e 's/^config\/name="Banqi"/config\/name="Banqi Lab"/' -e "s/^config\/version=\"\(.*\)\"/config\/version=\"\1-lab.$sha\"/" game/project.godot
+          ./build web
+          mkdir ../site/lab
+          unzip -q dist/banqi-*-web.zip -d ../site/lab
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

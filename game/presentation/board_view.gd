@@ -1,35 +1,19 @@
 class_name BoardView
 extends Control
 
-## Draws the 32-square Banqi board 8 across and 4 down. Does not apply rules.
+## The wooden set: a plank board and turned wooden chessmen, 8 across and 4 down (4 by 8 in a tall
+## window). Does not apply rules.
 
 signal square_pressed(index: int)
 
 const VIEW_COLS := 8
 const VIEW_ROWS := 4
 const SQUARES := VIEW_COLS * VIEW_ROWS
-const _MASK_SIZE := 16
-const _STACK_LAYERS := 3
-
-# A 16×16 disc. `#` is filled. The same mask for every piece.
-const _MASK: PackedStringArray = [
-	"......####......",
-	"....########....",
-	"...##########...",
-	"..############..",
-	".##############.",
-	".##############.",
-	"################",
-	"################",
-	"################",
-	"################",
-	".##############.",
-	".##############.",
-	"..############..",
-	"...##########...",
-	"....########....",
-	"......####......",
-]
+const Art = preload("res://presentation/stack_art.gd")
+## Mark colours bright enough to stand out on wood.
+const _SELECTED := Color("ffe14a")
+const _STEP := Color("3ee07a")
+const _EAT := Color("ff3b2f")
 
 const _RED_GLYPH := {
 	"general": "帥",
@@ -50,6 +34,12 @@ const _BLACK_GLYPH := {
 	"soldier": "卒",
 }
 
+## Set by the layout: a tall window shows the board 4 across and 8 down.
+var portrait := false
+## The square the keyboard is on; -1 while playing by mouse or touch.
+var cursor := -1
+var art := Art.new()
+
 var _board: Array = []
 var _marks: Array = []
 var _selected: int = -1
@@ -59,6 +49,8 @@ var _last: Array = []
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
@@ -74,16 +66,27 @@ func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> 
 	queue_redraw()
 
 
+func cols() -> int:
+	return VIEW_ROWS if portrait else VIEW_COLS
+
+
+func rows() -> int:
+	return VIEW_COLS if portrait else VIEW_ROWS
+
+
+## The engine's board is 4 columns by 8 rows; a wide window shows it turned on its side.
 func cell_for_index(index: int) -> Vector2i:
 	if index < 0 or index >= SQUARES:
 		return Vector2i(-1, -1)
+	if portrait:
+		return Vector2i(index % VIEW_ROWS, index / VIEW_ROWS)
 	return Vector2i(index / VIEW_ROWS, index % VIEW_ROWS)
 
 
 func index_for_cell(col: int, row: int) -> int:
-	if col < 0 or col >= VIEW_COLS or row < 0 or row >= VIEW_ROWS:
+	if col < 0 or col >= cols() or row < 0 or row >= rows():
 		return -1
-	return col * VIEW_ROWS + row
+	return row * VIEW_ROWS + col if portrait else col * VIEW_ROWS + row
 
 
 func square_center(index: int) -> Vector2:
@@ -100,6 +103,16 @@ func set_board_visible(on: bool) -> void:
 	visible = on
 
 
+## One step on the board as it is drawn. The first key only shows the cursor.
+func move_cursor(dx: int, dy: int) -> void:
+	if cursor < 0:
+		cursor = _selected if _selected >= 0 else index_for_cell(0, 0)
+	else:
+		var cell := cell_for_index(cursor)
+		cursor = index_for_cell(clampi(cell.x + dx, 0, cols() - 1), clampi(cell.y + dy, 0, rows() - 1))
+	queue_redraw()
+
+
 func _gui_input(event: InputEvent) -> void:
 	var at := Vector2.INF
 	var hit := false
@@ -111,6 +124,8 @@ func _gui_input(event: InputEvent) -> void:
 	# No InputEventScreenTouch branch: Godot already emulates a left click from each tap, so handling both fired twice (select, then deselect).
 	if not hit:
 		return
+	cursor = -1
+	queue_redraw()
 	var index := _index_at(at)
 	if index < 0:
 		return
@@ -124,100 +139,61 @@ func _draw() -> void:
 	var cell: float = metrics["cell"]
 	var pixel: int = metrics["pixel"]
 	var origin: Vector2 = metrics["origin"]
-	if cell <= 0.0 or pixel <= 0:
+	if cell <= 0.0:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Theme.PAGE)
-	var step := Vector2(cell, cell)
+	_draw_wood(metrics)
 	for index in SQUARES:
-		draw_rect(Rect2(_origin(index, metrics), step), Theme.CREAM)
-	_draw_frame(metrics)
-	_draw_grid(metrics)
-	var last_set := {}
+		_draw_piece(index, Rect2(_origin(index, metrics), Vector2(cell, cell)), pixel)
+	# Marks go over the pieces, so a piece can never hide them.
+	var thick := maxi(pixel * 2, 6)
 	for entry in _last:
 		if entry is int and entry >= 0 and entry < SQUARES:
-			last_set[entry] = true
-	var mark_at := {}
-	var next_at := {}
+			_draw_corner_blocks(_origin(entry, metrics), cell, thick)
+	if _selected >= 0:
+		_draw_outline(_origin(_selected, metrics), cell, thick, _SELECTED)
 	for entry in _marks:
-		if entry is Dictionary and entry.get("to") is int:
-			var to: int = entry["to"]
-			if to >= 0 and to < SQUARES:
-				mark_at[to] = str(entry.get("kind", ""))
-				if entry.get("next", false):
-					next_at[to] = true
-	for index in SQUARES:
-		_draw_piece(index, Rect2(_origin(index, metrics), step), pixel)
-	# Marks go over the pieces: in a large cell the disc fills it and would hide them.
-	for index in SQUARES:
-		var at := _origin(index, metrics)
-		if next_at.has(index):
-			draw_rect(Rect2(at, step), Color(Theme.MARK_CAPTURE, 0.45))
-		if last_set.has(index):
-			_draw_corner_blocks(at, cell, pixel)
-		if index == _selected:
-			_draw_outline(at, cell, pixel, Theme.MARK_SELECTED)
-		if mark_at.has(index):
-			var kind: String = mark_at[index]
-			var rim := Theme.MARK_CAPTURE if kind == "capture" else Theme.MARK_SLIDE
-			_draw_outline(at, cell, pixel, rim)
-
-
-func _draw_frame(metrics: Dictionary) -> void:
-	const Theme = preload("res://presentation/theme.gd")
-	var cell: float = metrics["cell"]
-	var pixel: int = metrics["pixel"]
-	var origin: Vector2 = metrics["origin"]
-	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
-	var t := float(pixel * 2)
-	var bars: Array[Rect2] = [
-		Rect2(origin.x - t, origin.y - t, grid.x + t * 2.0, t),
-		Rect2(origin.x - t, origin.y + grid.y, grid.x + t * 2.0, t),
-		Rect2(origin.x - t, origin.y - t, t, grid.y + t * 2.0),
-		Rect2(origin.x + grid.x, origin.y - t, t, grid.y + t * 2.0),
-	]
-	for bar in bars:
-		var x0 := maxf(bar.position.x, 0.0)
-		var y0 := maxf(bar.position.y, 0.0)
-		var x1 := minf(bar.position.x + bar.size.x, size.x)
-		var y1 := minf(bar.position.y + bar.size.y, size.y)
-		if bar.size.y <= bar.size.x:
-			if y1 - y0 < t:
-				if bar.position.y < 0.0:
-					y0 = 0.0
-					y1 = minf(t, size.y)
-				elif bar.position.y + bar.size.y > size.y:
-					y1 = size.y
-					y0 = maxf(0.0, size.y - t)
-		elif x1 - x0 < t:
-			if bar.position.x < 0.0:
-				x0 = 0.0
-				x1 = minf(t, size.x)
-			elif bar.position.x + bar.size.x > size.x:
-				x1 = size.x
-				x0 = maxf(0.0, size.x - t)
-		if x1 <= x0 or y1 <= y0:
+		if not (entry is Dictionary and entry.get("to") is int and entry["to"] >= 0 and entry["to"] < SQUARES):
 			continue
-		draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), Theme.FRAME)
+		var at := _origin(entry["to"], metrics)
+		if entry.get("next", false):
+			draw_rect(Rect2(at, Vector2(cell, cell)), Color(_EAT, 0.4))
+		_draw_outline(at, cell, thick, _STEP if str(entry.get("kind", "")) == "slide" else _EAT)
+	if cursor >= 0:
+		draw_rect(Rect2(_origin(cursor, metrics), Vector2(cell, cell)).grow(-2.0), Color.WHITE, false, 5.0)
 
 
-func _draw_grid(metrics: Dictionary) -> void:
-	const Theme = preload("res://presentation/theme.gd")
+## Table, frame, planks and the carved grid, all from one tiled plank texture at 2x.
+func _draw_wood(metrics: Dictionary) -> void:
 	var cell: float = metrics["cell"]
-	var pixel: int = metrics["pixel"]
 	var origin: Vector2 = metrics["origin"]
-	var width := cell * float(VIEW_COLS)
-	var height := cell * float(VIEW_ROWS)
-	var thick := float(pixel)
-	for col in VIEW_COLS + 1:
+	var grid := Vector2(cell * float(cols()), cell * float(rows()))
+	var planks := art.texture("wood_board")
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	draw_texture_rect(planks, Rect2(Vector2.ZERO, size * 0.5), true, Color(0.42, 0.34, 0.3))
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(origin, grid).grow(16.0), Color("3a2412"))
+	draw_rect(Rect2(origin, grid).grow(12.0), Color("8a5a2c"))
+	draw_set_transform(origin, 0.0, Vector2(2, 2))
+	draw_texture_rect(planks, Rect2(Vector2.ZERO, grid * 0.5), true)
+	draw_set_transform(Vector2.ZERO)
+	var groove := Color("4a2e14")
+	var shine := Color(1.0, 0.9, 0.7, 0.45)
+	for col in cols() + 1:
 		var x := origin.x + cell * float(col)
-		draw_rect(Rect2(x, origin.y, thick, height), Theme.INK)
-	for row in VIEW_ROWS + 1:
+		draw_rect(Rect2(x - 2.0, origin.y, 3.0, grid.y), groove)
+		draw_rect(Rect2(x + 1.0, origin.y, 2.0, grid.y), shine)
+	for row in rows() + 1:
 		var y := origin.y + cell * float(row)
-		draw_rect(Rect2(origin.x, y, width + thick, thick), Theme.INK)
+		draw_rect(Rect2(origin.x, y - 2.0, grid.x, 3.0), groove)
+		draw_rect(Rect2(origin.x, y + 1.0, grid.x, 2.0), shine)
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at := origin + grid * corner + (corner * 2.0 - Vector2.ONE) * 8.0
+		draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), Color("e8b830"))
+		draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), groove)
 
 
 func _draw_outline(origin: Vector2, cell: float, pixel: int, color: Color) -> void:
-	var inset := float(pixel * 2)
+	var inset := 3.0
 	var thick := float(pixel)
 	var inner := cell - inset * 2.0
 	if inner <= thick * 2.0:
@@ -231,9 +207,8 @@ func _draw_outline(origin: Vector2, cell: float, pixel: int, color: Color) -> vo
 
 
 func _draw_corner_blocks(origin: Vector2, cell: float, pixel: int) -> void:
-	const Theme = preload("res://presentation/theme.gd")
-	var pad := float(pixel * 2)
-	var tick := float(pixel * 4)
+	var pad := 3.0
+	var tick := float(pixel * 3)
 	var thick := float(pixel)
 	if pad + tick >= cell * 0.45:
 		return
@@ -244,121 +219,40 @@ func _draw_corner_blocks(origin: Vector2, cell: float, pixel: int) -> void:
 		origin + Vector2(cell - pad - tick, cell - pad - tick),
 	]
 	for spot in spots:
-		draw_rect(Rect2(spot, Vector2(tick, thick)), Theme.MARK_SELECTED)
-		draw_rect(Rect2(spot, Vector2(thick, tick)), Theme.MARK_SELECTED)
+		draw_rect(Rect2(spot, Vector2(tick, thick)), _SELECTED)
+		draw_rect(Rect2(spot, Vector2(thick, tick)), _SELECTED)
 
 
+## A wooden chessman; face down it shows its carved back.
 func _draw_piece(index: int, rect: Rect2, pixel: int) -> void:
-	const Theme = preload("res://presentation/theme.gd")
-	if index >= _board.size():
+	if index >= _board.size() or not (_board[index] is Dictionary):
 		return
-	var piece: Variant = _board[index]
-	if piece == null or not (piece is Dictionary):
-		return
+	var piece: Dictionary = _board[index]
 	var face_up: bool = bool(piece.get("face_up", false))
-	var disc := float(pixel * _MASK_SIZE)
-	if disc <= 1.0 or disc > rect.size.x or disc > rect.size.y:
+	var center := rect.get_center().round()
+	var top_left := center - Vector2(16, 18) * pixel
+	draw_rect(Rect2(top_left + Vector2(5, 32) * pixel, Vector2(22, 4) * pixel), Color(0, 0, 0, 0.22))
+	draw_texture_rect(art.texture("wood_piece" if face_up else "wood_back"), Rect2(top_left, Vector2(32, 36) * pixel), false)
+	if not face_up:
 		return
-	var top_left := rect.position + (rect.size - Vector2(disc, disc)) * 0.5
-	top_left = Vector2(floorf(top_left.x / float(pixel)) * float(pixel), floorf(top_left.y / float(pixel)) * float(pixel))
-	var body := Theme.HIDDEN
-	var cap := Theme.HIDDEN_CAP
-	var rim := Theme.HIDDEN_RIM
-	var glyph := ""
-	var ink := Theme.BLACK
-	if face_up:
-		body = Theme.FACE
-		cap = Theme.FACE
-		var type_name := str(piece.get("type", ""))
-		if str(piece.get("color", "")) == "red":
-			rim = Theme.RED
-			ink = Theme.RED
-			glyph = str(_RED_GLYPH.get(type_name, ""))
-		else:
-			rim = Theme.BLACK
-			ink = Theme.BLACK
-			glyph = str(_BLACK_GLYPH.get(type_name, ""))
-	# Sprite stacking: the disc is a pile of identical flat layers, so it reads as a thick coin.
-	# Thickness shrinks when the cell has no spare room (very large windows).
-	var thick := mini(_STACK_LAYERS, int((rect.size.y - disc) / float(pixel)))
-	thick = maxi(thick, 0)
-	var lift := floorf(float(thick) * 0.5) * float(pixel)
-	top_left.y -= lift
-	var side := Theme.FACE_SIDE if face_up else Theme.HIDDEN_SIDE
-	_paint_solid(top_left + Vector2(float(pixel * 2), float(pixel * (thick + 1))), pixel, Theme.SHADOW)
-	for k in range(thick, 0, -1):
-		_paint_solid(top_left + Vector2(0.0, float(k * pixel)), pixel, rim if k == thick else side)
-	_paint_mask(top_left, pixel, body, cap, rim)
-	if not face_up or glyph.is_empty():
-		return
+	var red := str(piece.get("color", "")) == "red"
+	var glyph := str((_RED_GLYPH if red else _BLACK_GLYPH).get(str(piece.get("type", "")), ""))
 	var font := _font()
-	if font == null:
+	if font == null or glyph.is_empty():
 		return
-	var font_size := int(disc * 0.42)
-	font_size = int(floorf(float(font_size) / float(pixel))) * pixel
-	if font_size < 8:
-		return
-	var ascent := font.get_ascent(font_size)
-	var text_h := ascent + font.get_descent(font_size)
-	var baseline := top_left.y + (disc - text_h) * 0.5 + ascent
-	baseline = floorf(baseline / float(pixel)) * float(pixel)
-	draw_string(
-		font,
-		Vector2(top_left.x, baseline),
-		glyph,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		disc,
-		font_size,
-		ink
-	)
+	var font_size := 12 * (pixel + 1) # the pixel font is crisp in steps of 12
+	var width := 32.0 * pixel
+	var baseline := center.y - 2.0 * pixel - font.get_height(font_size) * 0.5 + font.get_ascent(font_size)
+	var at := Vector2(top_left.x, roundf(baseline))
+	draw_string(font, at + Vector2(0, 2), glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(1, 0.95, 0.8, 0.7)) # carved edge
+	draw_string(font, at, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color("b3261e") if red else Color("1c140c"))
 
 
-func _paint_solid(top_left: Vector2, pixel: int, color: Color) -> void:
-	var step := float(pixel)
-	for y in _MASK_SIZE:
-		var row := _MASK[y]
-		for x in _MASK_SIZE:
-			if row.substr(x, 1) == "#":
-				draw_rect(Rect2(top_left + Vector2(float(x) * step, float(y) * step), Vector2(step, step)), color)
-
-
-func _paint_mask(top_left: Vector2, pixel: int, body: Color, cap: Color, rim: Color) -> void:
-	var cap_until := 5
-	var step := float(pixel)
-	for y in _MASK_SIZE:
-		var row := _MASK[y]
-		for x in _MASK_SIZE:
-			if row.substr(x, 1) != "#":
-				continue
-			var color := body
-			if _mask_rim(x, y):
-				color = rim
-			elif y <= cap_until:
-				color = cap
-			draw_rect(Rect2(top_left + Vector2(float(x) * step, float(y) * step), Vector2(step, step)), color)
-
-
-func _mask_rim(x: int, y: int) -> bool:
-	var neighbors := [Vector2i(x - 1, y), Vector2i(x + 1, y), Vector2i(x, y - 1), Vector2i(x, y + 1)]
-	for next in neighbors:
-		if next.x < 0 or next.y < 0 or next.x >= _MASK_SIZE or next.y >= _MASK_SIZE:
-			return true
-		if _MASK[next.y].substr(next.x, 1) != "#":
-			return true
-	return false
-
-
+## Square cells with room for the frame; `pixel` is the chessman's whole-number scale.
 func _metrics() -> Dictionary:
-	var raw := minf(size.x / float(VIEW_COLS), size.y / float(VIEW_ROWS))
-	var pixel := 4
-	if raw > 120.0:
-		pixel = int(raw / float(_MASK_SIZE))
-		if pixel < 1:
-			pixel = 1
-	var cell := floorf(raw / float(pixel)) * float(pixel)
-	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
-	var origin := (size - grid) * 0.5
-	origin = Vector2(floorf(origin.x / float(pixel)) * float(pixel), floorf(origin.y / float(pixel)) * float(pixel))
+	var cell := floorf(minf((size.x - 40.0) / float(cols()), (size.y - 40.0) / float(rows())))
+	var pixel := maxi(2, int(cell / 36.0))
+	var origin := ((size - Vector2(cell * float(cols()), cell * float(rows()))) * 0.5).floor()
 	return {"pixel": pixel, "cell": cell, "origin": origin}
 
 

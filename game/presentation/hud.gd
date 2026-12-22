@@ -33,6 +33,8 @@ var _quiet_label: Label
 var _result_label: Label
 var _skip_mark: Control
 var _stop_row: Control
+var _columns: BoxContainer
+var _keys_help: Label
 
 
 func _ready() -> void:
@@ -44,15 +46,19 @@ func _ready() -> void:
 	backdrop.show_behind_parent = true
 	add_child(backdrop)
 
-	var box := VBoxContainer.new()
-	box.layout_mode = 1
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 16
-	box.offset_top = 16
-	box.offset_right = -16
-	box.offset_bottom = -16
-	box.add_theme_constant_override("separation", 8)
-	add_child(box)
+	# Status above the actions; side by side when the panel is wide (tall windows).
+	_columns = BoxContainer.new()
+	_columns.vertical = true
+	_columns.layout_mode = 1
+	_columns.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_columns.offset_left = 16
+	_columns.offset_top = 16
+	_columns.offset_right = -16
+	_columns.offset_bottom = -16
+	_columns.add_theme_constant_override("separation", 8)
+	add_child(_columns)
+	var box := _column()
+	var actions := _column()
 
 	_turn_label = _ink_label()
 	_colors_label = _ink_label()
@@ -79,7 +85,7 @@ func _ready() -> void:
 	stop.pressed.connect(func() -> void: stop_pressed.emit())
 	_stop_row = _button_row("stop_chain", stop)
 	_stop_row.visible = false
-	box.add_child(_stop_row)
+	actions.add_child(_stop_row)
 	var stop_style := (stop.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	stop_style.border_color = BanqiTheme.RED
 	stop_style.set_border_width_all(4)
@@ -89,19 +95,19 @@ func _ready() -> void:
 
 	var undo := _cream_button(Copy.text("undo"))
 	undo.pressed.connect(func() -> void: undo_pressed.emit())
-	box.add_child(_button_row("undo", undo))
+	actions.add_child(_button_row("undo", undo))
 
 	var resign := _cream_button(Copy.text("resign"))
 	resign.pressed.connect(func() -> void: resign_pressed.emit())
-	box.add_child(_button_row("resign", resign))
+	actions.add_child(_button_row("resign", resign))
 
 	var new_match := _cream_button(Copy.text("new_match"))
 	new_match.pressed.connect(func() -> void: new_match_pressed.emit())
-	box.add_child(_button_row("new_match", new_match))
+	actions.add_child(_button_row("new_match", new_match))
 
 	var sound := _cream_button(Copy.text("sound_options"))
 	sound.pressed.connect(func() -> void: options_pressed.emit())
-	box.add_child(_button_row("sound_options", sound))
+	actions.add_child(_button_row("sound_options", sound))
 
 	var skip_row := HBoxContainer.new()
 	skip_row.add_theme_constant_override("separation", 8)
@@ -117,7 +123,13 @@ func _ready() -> void:
 	skip_row.add_child(_skip_mark)
 	skip_row.add_child(Copy.make_icon("skip"))
 	skip_row.add_child(skip_label)
-	box.add_child(skip_row)
+	actions.add_child(skip_row)
+	_keys_help = _ink_label()
+	_keys_help.text = Copy.text("keys_help")
+	_keys_help.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_keys_help.add_theme_font_size_override("font_size", 18)
+	_keys_help.visible = false
+	box.add_child(_keys_help)
 
 
 func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void:
@@ -150,6 +162,21 @@ func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void
 		Copy.set_icon(_result_icon, result)
 
 
+## Tall windows put the panel under the board, with bigger text for a phone.
+func set_portrait(on: bool) -> void:
+	if _columns.vertical != on:
+		return
+	_columns.vertical = not on
+	for button in find_children("*", "Button", true, false):
+		(button as Button).custom_minimum_size.y = 64 if on else 0 # thumb sized
+	if on:
+		var big := Theme.new()
+		big.default_font_size = 28
+		theme = big
+	else:
+		theme = null
+
+
 func set_hud_visible(on: bool) -> void:
 	visible = on
 
@@ -162,14 +189,23 @@ func tray_point(color: String) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * center
 
 
+## The key list shows only while the keyboard is in use.
+func show_keys(on: bool) -> void:
+	_keys_help.visible = on
+
+
+func toggle_skip() -> void:
+	skip_fights = not skip_fights
+	skip_toggled.emit(skip_fights)
+	if _skip_mark != null:
+		_skip_mark.queue_redraw()
+
+
 func _on_skip_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
-			skip_fights = not skip_fights
-			skip_toggled.emit(skip_fights)
-			if _skip_mark != null:
-				_skip_mark.queue_redraw()
+			toggle_skip()
 			get_viewport().set_input_as_handled()
 
 
@@ -185,6 +221,14 @@ func _draw_skip_mark() -> void:
 	_skip_mark.draw_rect(Rect2(box.x - 2, 0, 2, box.y), BanqiTheme.INK)
 	if skip_fights:
 		_skip_mark.draw_rect(Rect2(5, 5, box.x - 10, box.y - 10), BanqiTheme.INK)
+
+
+func _column() -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 8)
+	_columns.add_child(column)
+	return column
 
 
 func _ink_label() -> Label:

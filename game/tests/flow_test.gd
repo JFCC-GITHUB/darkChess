@@ -18,18 +18,20 @@ func run() -> Dictionary:
 	window.size = Vector2i(1280, 720)
 	var main = load("res://presentation/main.gd").new()
 	main.stats_path = "user://flow_test_stats.json"
+	main.view_path = "user://flow_test_view.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.view_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.stats_path))
 	window.add_child(main)
 	h.ok(main.welcome.is_open(), "title open")
 	h.ok(main.welcome.size.x > 100.0 and main.welcome.size.y > 100.0, "title covers the window")
 	h.ok(not main.board.visible, "board hidden")
 	h.ok(not main.hud.visible, "hud hidden")
-	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "rules", "stats", "sound_options"]), "title row ids")
+	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "rules", "view", "stats", "sound_options"]), "title row ids")
 	h.eq([Copy.text("two_players"), Copy.text("computer")], ["兩人對弈", "對電腦"], "title rows")
 	h.eq(main.welcome._STRENGTH_ROWS.size(), 6, "five levels plus back")
 	h.eq([Copy.text("beginner"), Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("master"), Copy.text("back")],
 		["入門", "休閒", "標準", "挑戰", "大師", "返回"], "strength rows")
-	h.eq(Copy.PHRASES.size(), 60, "60 phrases")
+	h.eq(Copy.PHRASES.size(), 63, "63 phrases")
 	for id in Copy.PHRASES:
 		if id != "title":
 			h.ok(Copy.icon_ids().has(id), "icon for phrase " + id)
@@ -39,14 +41,14 @@ func run() -> Dictionary:
 		h.eq(m.length(), 256, "mask size " + id)
 		h.ok(not seen.has(m), "distinct mask " + id)
 		seen[m] = true
-	h.eq(Copy.icon_ids().size(), 59, "59 icons")
+	h.eq(Copy.icon_ids().size(), 62, "62 icons")
 	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
 	for i in 6:
 		main.welcome._on_key(KEY_DOWN)
-	h.eq(main.welcome._index, 4, "down stops")
-	for i in 3:
+	h.eq(main.welcome._index, 5, "down stops")
+	for i in 4:
 		main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 1, "up to computer")
 	main.welcome._on_key(KEY_ENTER)
@@ -103,16 +105,21 @@ func run() -> Dictionary:
 	main._on_new_match()
 	main.welcome._on_key(KEY_ENTER)
 	h.eq(main.state.get("mode", ""), "pvp", "two players")
+	h.eq(main.board, main.sanguo_board, "Three Kingdoms by default")
+	_sanguo_board(h, main)
+	# The checks below measure the classic board.
+	main.welcome.view = "classic"
+	main._begin({"seed": 5, "mode": "pvp"})
 	h.ok(main.board.visible, "board shown")
 	h.ok(main.board.size.x > 100.0 and main.board.size.y > 100.0, "board has a rect")
 	h.ok(main.size.x >= 1280.0 and main.size.y >= 720.0, "window desktop size")
 	h.ok(main.board.size.x > main.board.size.y, "board wider than tall")
 	h.ok(main.hud.position.x >= main.board.position.x + main.board.size.x - 1.0, "panel on the right")
 	h.eq(main.board._index_at(Vector2(60, 10)), -1, "above the grid")
-	h.eq(main.board._metrics()["pixel"], 4, "pixel 4")
+	h.eq(main.board._metrics()["pixel"], 3, "pixel 3")
 	var wide = load("res://presentation/board_view.gd").new()
 	wide.size = Vector2(1440, 1080)
-	h.eq(wide._metrics()["pixel"], 11, "pixel 11")
+	h.eq(wide._metrics()["pixel"], 4, "pixel 4 when large")
 	wide.free()
 	h.eq(main.board.cell_for_index(0), Vector2i(0, 0), "index 0")
 	h.eq(main.board.cell_for_index(1), Vector2i(0, 1), "index 1")
@@ -282,6 +289,9 @@ func run() -> Dictionary:
 	tone.free()
 	_finish_flow(h, main)
 	_chain_flow(h, main, tree)
+	_view_choice(h, main, tree)
+	_portrait(h, main, tree)
+	_keyboard(h, main)
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")
@@ -333,7 +343,7 @@ func _finish_flow(h, main) -> void:
 	main._on_new_match()
 	h.eq(main.stats["pvp"]["games"], 1, "leaving the title keeps it")
 	main.welcome.open_title()
-	main.welcome._index = 3
+	main.welcome._index = 4
 	main.welcome._confirm()
 	h.ok(main.stats_screen.is_open(), "stats from title")
 	main.stats_screen.on_key(KEY_ESCAPE)
@@ -351,7 +361,7 @@ func _chain_flow(h, main, tree: SceneTree) -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.global_position = main.welcome._rules_labels[2].get_global_rect().get_center()
+	click.global_position = main.welcome._choice_labels["rules"][2].get_global_rect().get_center()
 	main.welcome._gui_input(click)
 	h.eq(main.welcome.rules, "dark", "tap picks dark chain")
 	h.ok(main.welcome.is_open() and main.state.is_empty(), "picking rules deals nothing")
@@ -389,4 +399,95 @@ func _chain_flow(h, main, tree: SceneTree) -> void:
 	main._on_undo()
 	h.eq([main.state["turn"], main.state["chain"], main.state["history"].size()], ["red", -1, 0], "one undo takes back the whole chain")
 	h.eq(main.state["rules"], "chain", "undo keeps the rules")
+
+# Every square of the Three Kingdoms board can be tapped, and the tap lands on that square.
+func _sanguo_board(h, main) -> void:
+	var board = main.sanguo_board
+	h.ok(board.visible and not main.classic_board.visible, "only the Three Kingdoms board shows")
+	var missed: Array = []
+	for i in 32:
+		if board._index_at(board.square_center(i)) != i or not Rect2(Vector2.ZERO, board.size).has_point(board.square_center(i)):
+			missed.append(i)
+	h.eq(missed, [], "sanguo squares are tappable")
+	h.eq(board._index_at(Vector2(5, 5)), -1, "the sky is not a square")
+	for name in board.art.meta:
+		h.ok(board.art.texture(name) != null, "atlas " + name)
+	for side in ["red", "black"]:
+		for type in ["general", "advisor", "elephant", "chariot", "horse", "cannon", "soldier"]:
+			h.ok(board.art.meta.has("%s_%s" % [side, type]), "baked %s %s" % [side, type])
+
+# The board choice is on the title screen and survives a restart.
+func _view_choice(h, main, tree: SceneTree) -> void:
+	main._on_new_match()
+	main.welcome.view = "sanguo"
+	main.welcome._index = 3
+	main.welcome._on_key(KEY_ENTER)
+	h.eq([main.welcome.view, main._load_view()], ["classic", "classic"], "choice saved")
+	main.welcome._on_key(KEY_ENTER)
+	h.eq(main._load_view(), "sanguo", "and back")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.view_path))
+	h.eq(main._load_view(), "sanguo", "no file means sanguo")
+
+# A tall window turns the board upright and moves the panel under it.
+func _portrait(h, main, tree: SceneTree) -> void:
+	var window: Window = tree.root
+	var min_size := window.min_size
+	window.min_size = Vector2i.ZERO
+	for view in ["sanguo", "classic"]:
+		main.welcome.view = view
+		main._begin({"seed": 5, "mode": "pvp"})
+		window.size = Vector2i(390, 844)
+		main._apply_layout()
+		await_layout(tree)
+		var board = main.board
+		h.eq([board.cols(), board.rows()], [4, 8], view + " upright")
+		h.ok(main.hud.position.y >= board.position.y + board.size.y - 1.0, view + " panel below")
+		main.hud._stop_row.visible = true
+		await_layout(tree)
+		var bottom := 0.0
+		for button in main.hud.find_children("*", "Button", true, false):
+			h.ok(button.size.y >= 64.0, view + " thumb sized button")
+			bottom = maxf(bottom, button.get_global_rect().end.y)
+		h.ok(bottom <= main.size.y, view + " buttons on screen")
+		var missed: Array = []
+		for i in 32:
+			var at: Vector2 = board.square_center(i)
+			if board._index_at(at) != i or not Rect2(Vector2.ZERO, board.size).has_point(at):
+				missed.append(i)
+		h.eq(missed, [], view + " squares tappable upright")
+		window.size = Vector2i(1280, 720)
+		main._apply_layout()
+		h.eq([board.cols(), board.rows()], [8, 4], view + " wide again")
+		main._on_new_match()
+	window.min_size = min_size
+
+# A whole turn from the keyboard alone, on both boards: title, flip, cursor, undo, back to title.
+func _keyboard(h, main) -> void:
+	for view in ["sanguo", "classic"]:
+		main._on_new_match()
+		main.welcome.view = view
+		main.welcome.rules = "standard"
+		main.welcome._index = 0
+		main.welcome._unhandled_input(_key(KEY_ENTER))
+		h.ok(not main.state.is_empty(), view + " keys start a match")
+		var board = main.board
+		main._unhandled_input(_key(KEY_RIGHT))
+		h.eq(board.cursor, 0, view + " first arrow shows the cursor")
+		main._unhandled_input(_key(KEY_RIGHT))
+		h.eq(board.cell_for_index(board.cursor), Vector2i(1, 0), view + " right is right on screen")
+		main._unhandled_input(_key(KEY_DOWN))
+		h.eq(board.cell_for_index(board.cursor), Vector2i(1, 1), view + " down is down on screen")
+		main._unhandled_input(_key(KEY_ENTER))
+		h.ok(main.state["board"][board.cursor]["face_up"], view + " enter flips")
+		h.ok(main.hud._keys_help.visible, view + " key list shows")
+		main._unhandled_input(_key(KEY_Z))
+		h.eq(main.state["history"].size(), 0, view + " Z undoes")
+		main._unhandled_input(_key(KEY_N))
+		h.ok(main.welcome.is_open(), view + " N returns to the title")
+
+func _key(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
 

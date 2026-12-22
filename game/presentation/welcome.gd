@@ -7,19 +7,24 @@ signal options_requested
 signal stats_requested
 signal cursor_moved
 signal row_confirmed
+signal view_changed(id: String)
 
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
-const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "stats", "sound_options"]
+const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "view", "stats", "sound_options"]
 const Types = preload("res://engine/types.gd")
+## Title rows that pick one of several values; the value lives in the variable of the same name.
+const _CHOICES := {"rules": ["standard", "chain", "dark"], "view": ["sanguo", "classic"]}
 const AiLevels = preload("res://engine/ai_levels.gd")
 const _STRENGTH_ROWS: PackedStringArray = ["beginner", "casual", "standard", "challenging", "master", "back"]
 const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
 
 ## Rules for the next match; kept while the game runs, standard at every launch.
 var rules: String = "standard"
+## How the match is drawn; main.gd remembers it between launches.
+var view: String = "sanguo"
 
-var _rules_labels: Array[Label] = []
+var _choice_labels := {}
 var _list: String = "title"
 var _index: int = 0
 var _blink_on: bool = true
@@ -64,12 +69,13 @@ func _gui_input(event: InputEvent) -> void:
 	var hit := _row_at(mouse.global_position)
 	if hit < 0:
 		return
-	if _rows_for_list()[hit] == "rules":
-		for i in _rules_labels.size():
-			if _rules_labels[i].get_global_rect().has_point(mouse.global_position):
+	var name := _rows_for_list()[hit]
+	if _CHOICES.has(name):
+		for i in _choice_labels[name].size():
+			if _choice_labels[name][i].get_global_rect().has_point(mouse.global_position):
 				_index = hit
 				_paint_markers()
-				_set_rules(Types.RULES[i])
+				_set_choice(name, _CHOICES[name][i])
 				accept_event()
 		return
 	_index = hit
@@ -156,7 +162,7 @@ func _show_list() -> void:
 		row.queue_free()
 	_rows.clear()
 	_markers.clear()
-	_rules_labels.clear()
+	_choice_labels.clear()
 	var names := _rows_for_list()
 	if _index >= names.size():
 		_index = 0
@@ -173,18 +179,19 @@ func _show_list() -> void:
 		marker.add_theme_color_override("font_color", Colors.RED)
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(marker)
-		if name == "rules":
-			for id in Types.RULES:
-				var choice := _row_label(Copy.text("rules_" + id), 28)
+		if _CHOICES.has(name):
+			_choice_labels[name] = []
+			for id in _CHOICES[name]:
+				var choice := _row_label(Copy.text("%s_%s" % [name, id]), 28)
 				row.add_child(choice)
-				_rules_labels.append(choice)
+				_choice_labels[name].append(choice)
 		else:
 			row.add_child(Copy.make_icon(name, 2))
 			row.add_child(_row_label(Copy.text(name), 36))
 		_list_box.add_child(row)
 		_rows.append(row)
 		_markers.append(marker)
-	_paint_rules()
+	_paint_choices()
 	_paint_markers()
 
 
@@ -197,30 +204,35 @@ func _row_label(text: String, font_size: int) -> Label:
 	return label
 
 
-## The chosen rules are red in a red box, the others plain ink.
-func _paint_rules() -> void:
-	for i in _rules_labels.size():
-		var on: bool = Types.RULES[i] == rules
-		var box := StyleBoxFlat.new()
-		box.bg_color = Colors.FACE if on else Color(0, 0, 0, 0)
-		box.border_color = Colors.RED if on else Colors.FRAME
-		box.set_border_width_all(4 if on else 2)
-		box.content_margin_left = 16
-		box.content_margin_right = 16
-		box.content_margin_top = 8
-		box.content_margin_bottom = 8
-		_rules_labels[i].add_theme_stylebox_override("normal", box)
-		_rules_labels[i].add_theme_color_override("font_color", Colors.RED if on else Colors.INK)
+## The chosen value of each row is red in a red box, the others plain ink.
+func _paint_choices() -> void:
+	for name in _choice_labels:
+		for i in _choice_labels[name].size():
+			var label: Label = _choice_labels[name][i]
+			var on: bool = _CHOICES[name][i] == get(name)
+			var box := StyleBoxFlat.new()
+			box.bg_color = Colors.FACE if on else Color(0, 0, 0, 0)
+			box.border_color = Colors.RED if on else Colors.FRAME
+			box.set_border_width_all(4 if on else 2)
+			box.content_margin_left = 16
+			box.content_margin_right = 16
+			box.content_margin_top = 8
+			box.content_margin_bottom = 8
+			label.add_theme_stylebox_override("normal", box)
+			label.add_theme_color_override("font_color", Colors.RED if on else Colors.INK)
 
 
-func _set_rules(id: String) -> void:
-	rules = id
-	_paint_rules()
+func _set_choice(name: String, id: String) -> void:
+	set(name, id)
+	_paint_choices()
 	row_confirmed.emit()
+	if name == "view":
+		view_changed.emit(id)
 
 
-func _cycle_rules(delta: int) -> void:
-	_set_rules(Types.RULES[posmod(Types.RULES.find(rules) + delta, Types.RULES.size())])
+func _cycle_choice(name: String, delta: int) -> void:
+	var values: Array = _CHOICES[name]
+	_set_choice(name, values[posmod(values.find(get(name)) + delta, values.size())])
 
 
 func _paint_markers() -> void:
@@ -242,9 +254,9 @@ func _on_key(keycode: Key) -> bool:
 		KEY_DOWN, KEY_S:
 			_move(1)
 		KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D:
-			if _rows_for_list()[_index] != "rules":
+			if not _CHOICES.has(_rows_for_list()[_index]):
 				return false
-			_cycle_rules(-1 if keycode == KEY_LEFT or keycode == KEY_A else 1)
+			_cycle_choice(_rows_for_list()[_index], -1 if keycode == KEY_LEFT or keycode == KEY_A else 1)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			_confirm()
 		KEY_ESCAPE:
@@ -268,8 +280,8 @@ func _move(delta: int) -> void:
 
 
 func _confirm() -> void:
-	if _list == "title" and _TITLE_ROWS[_index] == "rules":
-		_cycle_rules(1)
+	if _list == "title" and _CHOICES.has(_TITLE_ROWS[_index]):
+		_cycle_choice(_TITLE_ROWS[_index], 1)
 		return
 	row_confirmed.emit()
 	if _list == "title":
