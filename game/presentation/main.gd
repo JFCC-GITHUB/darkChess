@@ -117,8 +117,6 @@ func _ready() -> void:
 	classic_board.set_board_visible(false)
 	sanguo_board.set_board_visible(false)
 	hud.set_hud_visible(false)
-	if "--fighter-demo" in OS.get_cmdline_user_args():
-		_start_fighter_demo()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and board != null:
@@ -305,6 +303,10 @@ func _commit(move: Dictionary, from_ai: bool) -> void:
 	_paint()
 	var kind := str(move["kind"])
 	var fight := str(applied["record"].get("fight", ""))
+	if kind == "slide":
+		board.animate_walk(int(move["from"]), int(move["to"]))
+	elif fight == "" and kind != "stop":
+		board.animate_flip(int(move["square"] if kind == "flip" else move["to"]))
 	if kind == "flip" or kind == "strike":
 		audio.play("flip")
 	if fight != "" and applied["record"]["captured"] != null:
@@ -337,6 +339,8 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 		from_sq = winner_sq
 	var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(str(captured["color"]))
 	var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
+	board.clear_motions()
+	fights.board = board
 	fights.play(
 		str(record["fight"]),
 		board.square_center(from_sq),
@@ -347,44 +351,19 @@ func _play_fight(record: Dictionary, move: Dictionary) -> void:
 		hud.skip_fights,
 		_fighter(state["board"][winner_sq]),
 		_fighter(captured),
+		winner_sq == from_sq,
 	)
+	board.away = winner_sq
 	if not fights.uses_cues():
 		audio.play("fight")
-
-## Launch option `./play --fighter-demo`: loops General-vs-General fights on an empty-looking
-## board so the staged fight can be judged without playing a match.
-func _start_fighter_demo() -> void:
-	_start_pvp()
-	var timer := Timer.new()
-	timer.wait_time = 3.5
-	add_child(timer)
-	# Fight kind, attacker rank, defender rank; sides alternate every round.
-	var cycle := [["royal", "general", "advisor"], ["melee", "chariot", "horse"],
-		["artillery", "cannon", "chariot"], ["giant-slayer", "soldier", "general"]]
-	var step := [0]
-	timer.timeout.connect(func() -> void:
-		if fights.playing:
-			return
-		const Theme = preload("res://presentation/theme.gd")
-		var n: int = step[0]
-		step[0] += 1
-		var pick: Array = cycle[n % cycle.size()]
-		var loser := "black" if n % 2 == 0 else "red"
-		var winner := "red" if n % 2 == 0 else "black"
-		var tray_global: Vector2 = hud.get_global_transform_with_canvas() * hud.tray_point(loser)
-		var tray: Vector2 = fights.get_global_transform_with_canvas().affine_inverse() * tray_global
-		fights.play(str(pick[0]), board.square_center(13), board.square_center(14), tray,
-			(RED if loser == "red" else BLACK)[pick[2]],
-			Theme.RED if loser == "red" else Theme.BLACK, false,
-			{"type": pick[1], "color": winner}, {"type": pick[2], "color": loser}))
-	timer.start()
-	timer.timeout.emit()
 
 func _fighter(piece: Dictionary) -> Dictionary:
 	return {"type": str(piece["type"]), "color": str(piece["color"])}
 
 func _on_fight_finished() -> void:
 	audio.stop_fight()
+	board.away = -1
+	board.queue_redraw()
 	if suppress_fight_end:
 		return
 	_maybe_finish()
@@ -450,6 +429,7 @@ func _on_undo() -> void:
 			next = second
 	state = next
 	selected = -1
+	board.clear_motions()
 	if result_played and not last_token.is_empty():
 		Stats.unrecord(stats, last_token)
 		Stats.save_to(stats_path, stats)
@@ -544,6 +524,8 @@ func _begin(settings: Dictionary) -> void:
 	last = []
 	classic_board.cursor = -1
 	sanguo_board.cursor = -1
+	classic_board.clear_motions()
+	sanguo_board.clear_motions()
 	hud.show_keys(false)
 	welcome.hide()
 	board.set_board_visible(false)
