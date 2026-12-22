@@ -4,6 +4,9 @@ const Match = preload("res://engine/match.gd")
 const Ai = preload("res://engine/ai.gd")
 const AiLevels = preload("res://engine/ai_levels.gd")
 const BoardViewScript = preload("res://presentation/board_view.gd")
+const NinjaBoardScript = preload("res://presentation/ninja_board_view.gd")
+## Panel height under the board in a tall window, in the 720 x 1280 design space.
+const PORTRAIT_PANEL := 440.0
 const HudScript = preload("res://presentation/hud.gd")
 const WelcomeScript = preload("res://presentation/welcome.gd")
 const FightScript = preload("res://presentation/fights.gd")
@@ -38,6 +41,9 @@ var result_played := false
 
 var welcome: Control
 var board: Control
+var classic_board: Control
+var ninja_board: Control
+var view_path := "user://view.cfg"
 var hud: Control
 var fights: Control
 var chain_banner: Label
@@ -54,7 +60,10 @@ func _ready() -> void:
 	layout_mode = 1
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	welcome = WelcomeScript.new()
-	board = BoardViewScript.new()
+	classic_board = BoardViewScript.new()
+	ninja_board = NinjaBoardScript.new()
+	welcome.view = _load_view()
+	board = _board_for(welcome.view)
 	hud = HudScript.new()
 	fights = FightScript.new()
 	ai_timer = Timer.new()
@@ -66,17 +75,19 @@ func _ready() -> void:
 	stats_screen = StatsScript.new()
 	stats = Stats.load_from(stats_path)
 	chain_banner = _make_chain_banner()
-	for node in [audio, board, hud, fights, chain_banner, welcome, ai_timer, options, result_screen, stats_screen]:
+	for node in [audio, classic_board, ninja_board, hud, fights, chain_banner, welcome, ai_timer, options, result_screen, stats_screen]:
 		add_child(node)
 	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
-	for node in [board, hud, fights, welcome, options, result_screen, stats_screen]:
+	for node in [classic_board, ninja_board, hud, fights, welcome, options, result_screen, stats_screen]:
 		node.layout_mode = 1
 	_apply_layout()
 	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	welcome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	welcome.mouse_filter = Control.MOUSE_FILTER_STOP
 	options.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	board.square_pressed.connect(_on_square)
+	classic_board.square_pressed.connect(_on_square)
+	ninja_board.square_pressed.connect(_on_square)
+	welcome.view_changed.connect(_save_view)
 	hud.undo_pressed.connect(_on_undo)
 	hud.resign_pressed.connect(_on_resign)
 	hud.new_match_pressed.connect(_on_new_match)
@@ -103,7 +114,8 @@ func _ready() -> void:
 	result_screen.move_to_front()
 	stats_screen.move_to_front()
 	audio.start_music()
-	board.set_board_visible(false)
+	classic_board.set_board_visible(false)
+	ninja_board.set_board_visible(false)
 	hud.set_hud_visible(false)
 	if "--fighter-demo" in OS.get_cmdline_user_args():
 		_start_fighter_demo()
@@ -115,10 +127,41 @@ func _notification(what: int) -> void:
 
 
 func _apply_layout() -> void:
+	var window := get_window()
+	var portrait := window.size.y > window.size.x
+	var design := Vector2i(720, 1280) if portrait else Vector2i(1280, 720)
+	if window.content_scale_size != design:
+		window.content_scale_size = design
+	for node in [classic_board, ninja_board]:
+		node.portrait = portrait
+	hud.set_portrait(portrait)
+	chain_banner.anchor_left = 0.5 if portrait else 0.375
+	chain_banner.anchor_right = chain_banner.anchor_left
+	for node in [classic_board, ninja_board, fights]:
+		_fill_side(node, 0.0, 1.0 if portrait else 0.75)
+		if portrait:
+			node.offset_bottom = -PORTRAIT_PANEL
 	# One quarter of the width. At 1280 that is 320, which is also the minimum panel.
-	_fill_side(board, 0.0, 0.75)
-	_fill_side(fights, 0.0, 0.75)
-	_fill_side(hud, 0.75, 1.0)
+	_fill_side(hud, 0.0 if portrait else 0.75, 1.0)
+	if portrait:
+		hud.anchor_top = 1.0
+		hud.offset_top = -PORTRAIT_PANEL
+
+
+func _board_for(view: String) -> Control:
+	return classic_board if view == "classic" else ninja_board
+
+
+func _load_view() -> String:
+	var config := ConfigFile.new()
+	config.load(view_path)
+	return "classic" if str(config.get_value("view", "board", "")) == "classic" else "ninja"
+
+
+func _save_view(view: String) -> void:
+	var config := ConfigFile.new()
+	config.set_value("view", "board", view)
+	config.save(view_path)
 
 
 ## "連吃 ×N" in the margin above the board, over the fight stage.
@@ -463,6 +506,8 @@ func _begin(settings: Dictionary) -> void:
 	selected = -1
 	last = []
 	welcome.hide()
+	board.set_board_visible(false)
+	board = _board_for(welcome.view)
 	board.set_board_visible(true)
 	hud.set_hud_visible(true)
 	_paint()

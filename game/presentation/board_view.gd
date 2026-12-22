@@ -50,6 +50,9 @@ const _BLACK_GLYPH := {
 	"soldier": "卒",
 }
 
+## Set by the layout: a tall window shows the board 4 across and 8 down.
+var portrait := false
+
 var _board: Array = []
 var _marks: Array = []
 var _selected: int = -1
@@ -74,16 +77,27 @@ func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> 
 	queue_redraw()
 
 
+func cols() -> int:
+	return VIEW_ROWS if portrait else VIEW_COLS
+
+
+func rows() -> int:
+	return VIEW_COLS if portrait else VIEW_ROWS
+
+
+## The engine's board is 4 columns by 8 rows; a wide window shows it turned on its side.
 func cell_for_index(index: int) -> Vector2i:
 	if index < 0 or index >= SQUARES:
 		return Vector2i(-1, -1)
+	if portrait:
+		return Vector2i(index % VIEW_ROWS, index / VIEW_ROWS)
 	return Vector2i(index / VIEW_ROWS, index % VIEW_ROWS)
 
 
 func index_for_cell(col: int, row: int) -> int:
-	if col < 0 or col >= VIEW_COLS or row < 0 or row >= VIEW_ROWS:
+	if col < 0 or col >= cols() or row < 0 or row >= rows():
 		return -1
-	return col * VIEW_ROWS + row
+	return row * VIEW_ROWS + col if portrait else col * VIEW_ROWS + row
 
 
 func square_center(index: int) -> Vector2:
@@ -158,7 +172,7 @@ func _draw() -> void:
 			_draw_outline(at, cell, pixel, Theme.MARK_SELECTED)
 		if mark_at.has(index):
 			var kind: String = mark_at[index]
-			var rim := Theme.MARK_CAPTURE if kind == "capture" else Theme.MARK_SLIDE
+			var rim := Theme.MARK_SLIDE if kind == "slide" else Theme.MARK_CAPTURE
 			_draw_outline(at, cell, pixel, rim)
 
 
@@ -167,7 +181,7 @@ func _draw_frame(metrics: Dictionary) -> void:
 	var cell: float = metrics["cell"]
 	var pixel: int = metrics["pixel"]
 	var origin: Vector2 = metrics["origin"]
-	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
+	var grid := Vector2(cell * float(cols()), cell * float(rows()))
 	var t := float(pixel * 2)
 	var bars: Array[Rect2] = [
 		Rect2(origin.x - t, origin.y - t, grid.x + t * 2.0, t),
@@ -205,13 +219,13 @@ func _draw_grid(metrics: Dictionary) -> void:
 	var cell: float = metrics["cell"]
 	var pixel: int = metrics["pixel"]
 	var origin: Vector2 = metrics["origin"]
-	var width := cell * float(VIEW_COLS)
-	var height := cell * float(VIEW_ROWS)
+	var width := cell * float(cols())
+	var height := cell * float(rows())
 	var thick := float(pixel)
-	for col in VIEW_COLS + 1:
+	for col in cols() + 1:
 		var x := origin.x + cell * float(col)
 		draw_rect(Rect2(x, origin.y, thick, height), Theme.INK)
-	for row in VIEW_ROWS + 1:
+	for row in rows() + 1:
 		var y := origin.y + cell * float(row)
 		draw_rect(Rect2(origin.x, y, width + thick, thick), Theme.INK)
 
@@ -349,14 +363,14 @@ func _mask_rim(x: int, y: int) -> bool:
 
 
 func _metrics() -> Dictionary:
-	var raw := minf(size.x / float(VIEW_COLS), size.y / float(VIEW_ROWS))
+	var raw := minf(size.x / float(cols()), size.y / float(rows()))
 	var pixel := 4
 	if raw > 120.0:
 		pixel = int(raw / float(_MASK_SIZE))
 		if pixel < 1:
 			pixel = 1
 	var cell := floorf(raw / float(pixel)) * float(pixel)
-	var grid := Vector2(cell * float(VIEW_COLS), cell * float(VIEW_ROWS))
+	var grid := Vector2(cell * float(cols()), cell * float(rows()))
 	var origin := (size - grid) * 0.5
 	origin = Vector2(floorf(origin.x / float(pixel)) * float(pixel), floorf(origin.y / float(pixel)) * float(pixel))
 	return {"pixel": pixel, "cell": cell, "origin": origin}

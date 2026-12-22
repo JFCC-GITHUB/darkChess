@@ -1,0 +1,162 @@
+{
+	"bamboo": {
+		"angles": 8,
+		"fh": 65,
+		"fw": 33,
+		"poses": 1,
+		"px": 16.5,
+		"py": 53.3581858547019
+	},
+	"black_advisor": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 37.5721239031346
+	},
+	"black_cannon": {
+		"angles": 16,
+		"fh": 43,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 32.0009734643885
+	},
+	"black_chariot": {
+		"angles": 16,
+		"fh": 47,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 36.643761074075
+	},
+	"black_elephant": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 35.643761074075
+	},
+	"black_general": {
+		"angles": 16,
+		"fh": 52,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 41.643761074075
+	},
+	"black_horse": {
+		"angles": 16,
+		"fh": 51,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 40.0009734643885
+	},
+	"black_soldier": {
+		"angles": 16,
+		"fh": 38,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 29.5721239031346
+	},
+	"coin": {
+		"angles": 1,
+		"fh": 29,
+		"fw": 31,
+		"poses": 1,
+		"px": 15.5,
+		"py": 18.0009734643885
+	},
+	"lantern": {
+		"angles": 8,
+		"fh": 33,
+		"fw": 19,
+		"poses": 1,
+		"px": 9.5,
+		"py": 25.8576991225077
+	},
+	"pine": {
+		"angles": 8,
+		"fh": 69,
+		"fw": 41,
+		"poses": 1,
+		"px": 20.5,
+		"py": 54.7870354159558
+	},
+	"red_advisor": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 37.5721239031346
+	},
+	"red_cannon": {
+		"angles": 16,
+		"fh": 43,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 32.0009734643885
+	},
+	"red_chariot": {
+		"angles": 16,
+		"fh": 47,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 36.643761074075
+	},
+	"red_elephant": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 35.643761074075
+	},
+	"red_general": {
+		"angles": 16,
+		"fh": 52,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 41.643761074075
+	},
+	"red_horse": {
+		"angles": 16,
+		"fh": 51,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 40.0009734643885
+	},
+	"red_soldier": {
+		"angles": 16,
+		"fh": 38,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 29.5721239031346
+	},
+	"sakura": {
+		"angles": 8,
+		"fh": 68,
+		"fw": 49,
+		"poses": 1,
+		"px": 24.5,
+		"py": 51.2158849772096
+	},
+	"torii": {
+		"angles": 8,
+		"fh": 69,
+		"fw": 51,
+		"poses": 1,
+		"px": 25.5,
+		"py": 51.5730973675231
+	}
+}
