@@ -14,6 +14,8 @@ const Art = preload("res://presentation/stack_art.gd")
 const _SELECTED := Color("ffe14a")
 const _STEP := Color("3ee07a")
 const _EAT := Color("ff3b2f")
+## Seconds of the two small animations that never block play.
+const _MOTION_SEC := {"walk": 0.24, "flip": 0.36}
 
 const _RED_GLYPH := {
 	"general": "帥",
@@ -39,6 +41,9 @@ var portrait := false
 ## The square the keyboard is on; -1 while playing by mouse or touch.
 var cursor := -1
 var art := Art.new()
+## A square the fight layer is drawing itself; -1 for none.
+var away := -1
+var _motions := {} # square -> {"kind": "walk" | "flip", "from": square, "age": seconds}
 
 var _board: Array = []
 var _marks: Array = []
@@ -101,6 +106,64 @@ func square_center(index: int) -> Vector2:
 
 func set_board_visible(on: bool) -> void:
 	visible = on
+
+
+## The piece now on `to` walks there from `from`.
+func animate_walk(from: int, to: int) -> void:
+	_motions[to] = {"kind": "walk", "from": from, "age": 0.0}
+
+
+## The piece on `square` turns over.
+func animate_flip(square: int) -> void:
+	_motions[square] = {"kind": "flip", "from": square, "age": 0.0}
+
+
+func clear_motions() -> void:
+	_motions.clear()
+	away = -1
+	queue_redraw()
+
+
+## How wide a piece is on screen; effects are sized from it.
+func piece_width() -> float:
+	return float(_metrics()["cell"])
+
+
+func _process(delta: float) -> void:
+	if _motions.is_empty():
+		return
+	for square in _motions.keys():
+		_motions[square]["age"] += delta
+		if _motions[square]["age"] >= _MOTION_SEC[_motions[square]["kind"]]:
+			_motions.erase(square)
+	queue_redraw()
+
+
+## Draws `piece` face up, centred on a square's centre `at`, on `canvas`. A wooden man has no
+## front, so `facing` and `step` do not matter here.
+func draw_piece_at(canvas: CanvasItem, piece: Dictionary, at: Vector2, _facing: Vector2 = Vector2.DOWN, _step: int = 0) -> void:
+	var shown := piece.duplicate()
+	shown["face_up"] = true
+	_draw_man(canvas, shown, at, _metrics()["pixel"], 1.0)
+
+
+## `piece` coming apart `age` seconds after the blow: strips of it fly off and drop out.
+func draw_shards(canvas: CanvasItem, _piece: Dictionary, at: Vector2, age: float) -> void:
+	var pixel: int = _metrics()["pixel"]
+	_shards(canvas, art.texture("wood_piece"), Rect2(0, 0, 32, 36), at - Vector2(16, 18) * pixel, pixel, age)
+
+
+func _shards(canvas: CanvasItem, texture: Texture2D, source: Rect2, top_left: Vector2, scale: float, age: float) -> void:
+	var strip := 3.0
+	var count := int(ceil(source.size.y / strip))
+	for i in count:
+		var chance := fposmod(sin(i * 12.9898) * 43758.5453, 1.0) # fixed per strip
+		if age > 0.3 + chance * 0.45:
+			continue
+		var height := minf(strip, source.size.y - i * strip)
+		var drift := Vector2((chance - 0.5) * 260.0 * age, -(120.0 + 14.0 * (count - i)) * age + 520.0 * age * age * chance)
+		canvas.draw_texture_rect_region(texture, Rect2(top_left + Vector2(0, i * strip * scale) + drift * scale / 3.0, Vector2(source.size.x, height) * scale),
+			Rect2(source.position + Vector2(0, i * strip), Vector2(source.size.x, height)))
 
 
 ## One step on the board as it is drawn. The first key only shows the cursor.
@@ -223,17 +286,35 @@ func _draw_corner_blocks(origin: Vector2, cell: float, pixel: int) -> void:
 		draw_rect(Rect2(spot, Vector2(thick, tick)), _SELECTED)
 
 
-## A wooden chessman; face down it shows its carved back.
 func _draw_piece(index: int, rect: Rect2, pixel: int) -> void:
-	if index >= _board.size() or not (_board[index] is Dictionary):
+	if index == away or index >= _board.size() or not (_board[index] is Dictionary):
 		return
 	var piece: Dictionary = _board[index]
+	var center := rect.get_center()
+	var squeeze := 1.0
+	var motion: Dictionary = _motions.get(index, {})
+	if not motion.is_empty():
+		var u := clampf(motion["age"] / _MOTION_SEC[motion["kind"]], 0.0, 1.0)
+		if motion["kind"] == "walk":
+			center = square_center(motion["from"]).lerp(center, u) - Vector2(0, sin(PI * u) * rect.size.y * 0.15)
+		else: # turns over: thin in the middle, back first
+			squeeze = absf(1.0 - 2.0 * u)
+			center.y -= sin(PI * u) * rect.size.y * 0.25
+			if u < 0.5:
+				piece = piece.duplicate()
+				piece["face_up"] = false
+	_draw_man(self, piece, center, pixel, squeeze)
+
+
+## A wooden chessman; face down it shows its carved back. `squeeze` narrows it while turning.
+func _draw_man(canvas: CanvasItem, piece: Dictionary, at: Vector2, pixel: int, squeeze: float) -> void:
 	var face_up: bool = bool(piece.get("face_up", false))
-	var center := rect.get_center().round()
-	var top_left := center - Vector2(16, 18) * pixel
-	draw_rect(Rect2(top_left + Vector2(5, 32) * pixel, Vector2(22, 4) * pixel), Color(0, 0, 0, 0.22))
-	draw_texture_rect(art.texture("wood_piece" if face_up else "wood_back"), Rect2(top_left, Vector2(32, 36) * pixel), false)
-	if not face_up:
+	var center := at.round()
+	var width := roundf(32.0 * pixel * maxf(squeeze, 0.08))
+	var top_left := center - Vector2(width * 0.5, 18.0 * pixel)
+	canvas.draw_rect(Rect2(top_left + Vector2(width * 0.16, 32.0 * pixel), Vector2(width * 0.68, 4.0 * pixel)), Color(0, 0, 0, 0.22))
+	canvas.draw_texture_rect(art.texture("wood_piece" if face_up else "wood_back"), Rect2(top_left, Vector2(width, 36.0 * pixel)), false)
+	if not face_up or squeeze < 0.9:
 		return
 	var red := str(piece.get("color", "")) == "red"
 	var glyph := str((_RED_GLYPH if red else _BLACK_GLYPH).get(str(piece.get("type", "")), ""))
@@ -241,11 +322,10 @@ func _draw_piece(index: int, rect: Rect2, pixel: int) -> void:
 	if font == null or glyph.is_empty():
 		return
 	var font_size := 12 * (pixel + 1) # the pixel font is crisp in steps of 12
-	var width := 32.0 * pixel
 	var baseline := center.y - 2.0 * pixel - font.get_height(font_size) * 0.5 + font.get_ascent(font_size)
-	var at := Vector2(top_left.x, roundf(baseline))
-	draw_string(font, at + Vector2(0, 2), glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(1, 0.95, 0.8, 0.7)) # carved edge
-	draw_string(font, at, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color("b3261e") if red else Color("1c140c"))
+	var from := Vector2(top_left.x, roundf(baseline))
+	canvas.draw_string(font, from + Vector2(0, 2), glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(1, 0.95, 0.8, 0.7)) # carved edge
+	canvas.draw_string(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color("b3261e") if red else Color("1c140c"))
 
 
 ## Square cells with room for the frame; `pixel` is the chessman's whole-number scale.

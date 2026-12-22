@@ -52,7 +52,7 @@ The full rules and the reasoning behind them are in
 - Pick the board look on the start screen: Three Kingdoms (default, sprite-stacked warriors) or wooden chessmen. Upright and sideways; touch, mouse or keyboard only.
 - Five computer levels: beginner, casual, standard, challenging, master. The AI searches
   with expectiminimax, so it plays around the pieces it cannot see.
-- Pixel-art fighters play a short fight for every capture.
+- Every capture plays on the board: a charge and a blade arc, or a catapult stone, and the loser flies apart.
 - Every sound effect and the music are synthesized in code. The game ships no audio files.
 - A bundled pixel font, so Chinese text shows correctly everywhere, even on a computer with
   no Chinese fonts installed.

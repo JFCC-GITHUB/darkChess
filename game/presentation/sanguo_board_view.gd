@@ -10,10 +10,15 @@ const _NAMES := {"red": Color("b0252f"), "black": Color("22263a")}
 const _RIMS := {"red": Color("ff9a8a"), "black": Color("8fd0ff")}
 const _GOLD := Color("ffd27a")
 const _LEAVES := 22
+const _BLOOD: Array[Color] = [Color("0a0612"), Color("16081a"), Color("260a22"), Color("3a0c28"),
+	Color("54102c"), Color("741830"), Color("962433"), Color("b83a36")]
 ## Horses and catapults only read from the side.
 const _TURN := {"horse": 1.2, "cannon": 1.1}
 var _plate := StyleBoxFlat.new()
 var _time := 0.0
+## 0 is dusk, 1 the red moon that rises once a general has fallen.
+var _moon := 0.0
+var _moon_target := 0.0
 
 
 func _ready() -> void:
@@ -22,10 +27,56 @@ func _ready() -> void:
 	_plate.set_border_width_all(3)
 
 
+func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> void:
+	super(state, marks, selected, last)
+	_moon_target = 0.0
+	for record in state.get("history", []):
+		var taken = record.get("captured")
+		if taken != null and taken["type"] == "general":
+			_moon_target = 1.0
+	if state.get("history", []).is_empty():
+		_moon = 0.0 # a new match starts at dusk
+
+
 func _process(delta: float) -> void:
+	super(delta)
 	if visible:
 		_time += delta
+		_moon = move_toward(_moon, _moon_target, delta * 0.7)
 		queue_redraw()
+
+
+## The figure stands a little left of and below its square's centre, clear of its name plate.
+func _foot(at: Vector2, g: Dictionary) -> Vector2:
+	return at + Vector2(-0.08 * g["cw"], 0.18 * g["ch"])
+
+
+func piece_width() -> float:
+	return geometry()["cw"]
+
+
+func _warrior(canvas: CanvasItem, piece: Dictionary, foot: Vector2, sc: float, facing: Vector2, step: int) -> void:
+	# The models face down the screen at angle 0.
+	art.draw(canvas, "%s_%s" % [piece["color"], piece["type"]], foot, sc, atan2(-facing.x, facing.y), step)
+
+
+func _idle_facing(piece: Dictionary) -> Vector2:
+	var turn: float = _TURN.get(piece["type"], 0.45)
+	var angle := -turn if piece["color"] == "red" else turn
+	return Vector2(-sin(angle), cos(angle))
+
+
+func draw_piece_at(canvas: CanvasItem, piece: Dictionary, at: Vector2, facing: Vector2 = Vector2.DOWN, step: int = 0) -> void:
+	var g := geometry()
+	_warrior(canvas, piece, _foot(at, g), g["sc"], facing, step)
+
+
+func draw_shards(canvas: CanvasItem, piece: Dictionary, at: Vector2, age: float) -> void:
+	var g := geometry()
+	var m: Dictionary = art.meta["%s_%s" % [piece["color"], piece["type"]]]
+	var frame := Vector2(m["fw"], m["fh"])
+	_shards(canvas, art.texture("%s_%s" % [piece["color"], piece["type"]]), Rect2(Vector2.ZERO, frame),
+		_foot(at, g) - Vector2(m["px"], m["py"]) * float(g["sc"]), g["sc"], age)
 
 
 func geometry() -> Dictionary:
@@ -83,13 +134,19 @@ func _draw_scene(g: Dictionary) -> void:
 	var horizon := maxf(80.0, origin.y - 44.0)
 	var band := horizon / _SKY.size()
 	for i in _SKY.size():
-		draw_rect(Rect2(0, i * band, size.x, band + 1.0), _SKY[i])
+		# The red sky comes up from the horizon, band by band.
+		draw_rect(Rect2(0, i * band, size.x, band + 1.0), _BLOOD[i] if _moon * 8.0 > 7 - i else _SKY[i])
 	for i in int(size.x * horizon / 6000.0):
 		if int(_time * 1.5 + i) % 7 != 0: # twinkle
 			draw_rect(Rect2(Vector2(_hash(i, 1) * size.x, _hash(i, 2) * horizon * 0.6).round(), Vector2(3, 3)), Color("e8dcff"))
-	draw_texture_rect(art.texture("bg_sun"), Rect2(size.x * 0.5 - 100.0, horizon - 220.0, 200, 200), false)
+	if _moon < 1.0:
+		draw_texture_rect(art.texture("bg_sun"), Rect2(size.x * 0.5 - 100.0, horizon - 220.0 + _moon * 260.0, 200, 200), false)
+	if _moon > 0.0:
+		draw_texture_rect(art.texture("bg_moon"), Rect2(size.x * 0.5 - 85.0, horizon - 205.0 + (1.0 - _moon) * 260.0, 170, 170), false)
+	var turned := 0.3
 	for ridge: String in ["bg_far", "bg_mid", "bg_near"]:
-		var tex := art.texture(ridge)
+		var tex := art.texture(ridge + ("_moon" if _moon > turned else ""))
+		turned += 0.2
 		draw_texture_rect(tex, Rect2(0, horizon - tex.get_height() + 4.0, size.x, tex.get_height()), true)
 	var rampart := art.texture("bg_rampart")
 	draw_texture_rect(rampart, Rect2(0, horizon - rampart.get_height() + 10.0, size.x, rampart.get_height()), true)
@@ -169,18 +226,30 @@ func _draw_pieces(g: Dictionary) -> void:
 	for row in rows(): # back to front
 		for col in cols():
 			var index := index_for_cell(col, row)
-			if index >= _board.size() or _board[index] == null:
+			if index == away or index >= _board.size() or _board[index] == null:
 				continue
 			var piece: Dictionary = _board[index]
-			var at: Vector2 = g["origin"] + Vector2((col + 0.5) * cw, (row + 0.68) * ch)
+			var center := square_center(index)
+			var motion: Dictionary = _motions.get(index, {})
+			var u := 0.0 if motion.is_empty() else clampf(motion["age"] / _MOTION_SEC[motion["kind"]], 0.0, 1.0)
 			if not piece["face_up"]:
-				art.draw(self, "coin", at + Vector2(0, ch * 0.06), sc, 0.0)
+				art.draw(self, "coin", center + Vector2(0, 0.24 * ch), sc, 0.0)
+				continue
+			if motion.get("kind") == "flip" and u < 0.45: # the coin leaps before the warrior appears
+				art.draw(self, "coin", center + Vector2(0, 0.24 * ch - sin(PI * u / 0.45) * ch * 0.5), sc, 0.0)
 				continue
 			var side := str(piece["color"])
-			var pose: int = [0, 1, 0, 2][int(_time * 6.0) % 4] if index == _selected else 0
-			var turn: float = _TURN.get(piece["type"], 0.45)
-			art.draw(self, "%s_%s" % [side, piece["type"]], at - Vector2(cw * 0.08, 0), sc, -turn if side == "red" else turn, pose)
-			var box := Rect2((at + Vector2(cw * 0.32 - plate * 0.5, ch * 0.08 - plate * 0.5)).round(), Vector2(plate, plate))
+			var facing := _idle_facing(piece)
+			var step: int = [0, 1, 0, 2][int(_time * 6.0) % 4] if index == _selected else 0
+			if motion.get("kind") == "walk":
+				var start := square_center(motion["from"])
+				facing = (center - start).normalized()
+				center = start.lerp(center, u)
+				step = 1 + int(_time * 12.0) % 2
+			_warrior(self, piece, _foot(center, g), sc, facing, step)
+			if motion.get("kind") == "flip":
+				_draw_smoke(_foot(center, g) - Vector2(0, ch * 0.3), (u - 0.45) / 0.55, cw)
+			var box := Rect2((center + Vector2(cw * 0.32 - plate * 0.5, ch * 0.26 - plate * 0.5)).round(), Vector2(plate, plate))
 			_plate.bg_color = _NAMES[side]
 			_plate.border_color = _GOLD if piece["type"] == "general" else _RIMS[side]
 			draw_style_box(_plate, box)
@@ -188,6 +257,16 @@ func _draw_pieces(g: Dictionary) -> void:
 			var font_size := int(plate * 0.72)
 			var baseline := box.position.y + (plate - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
 			draw_string(font, Vector2(box.position.x, baseline), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Palette.FACE)
+
+
+## A puff of pixel smoke that spreads and thins.
+func _draw_smoke(at: Vector2, u: float, width: float) -> void:
+	for i in 14:
+		var angle := i * 2.4
+		var reach := width * (0.12 + _hash(i, 3) * 0.3) * sqrt(u)
+		var side := roundf((1.0 - u) * width * (0.08 + _hash(i, 5) * 0.09))
+		var spot := at + Vector2(cos(angle), sin(angle) * 0.6) * reach - Vector2(0, u * width * 0.15)
+		draw_rect(Rect2((spot - Vector2(side, side) * 0.5).round(), Vector2(side, side)), Color("c9bfe0") if i % 3 else Color.WHITE)
 
 
 func _draw_leaves() -> void:
