@@ -1,0 +1,178 @@
+{
+	"bamboo": {
+		"angles": 8,
+		"fh": 65,
+		"fw": 33,
+		"poses": 1,
+		"px": 16.5,
+		"py": 53.3581858547019
+	},
+	"banner_black": {
+		"angles": 1,
+		"fh": 57,
+		"fw": 25,
+		"poses": 3,
+		"px": 12.5,
+		"py": 47.9293362934481
+	},
+	"banner_red": {
+		"angles": 1,
+		"fh": 57,
+		"fw": 25,
+		"poses": 3,
+		"px": 12.5,
+		"py": 47.9293362934481
+	},
+	"black_advisor": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 37.5721239031346
+	},
+	"black_cannon": {
+		"angles": 16,
+		"fh": 54,
+		"fw": 39,
+		"poses": 3,
+		"px": 19.5,
+		"py": 40.4298230256423
+	},
+	"black_chariot": {
+		"angles": 16,
+		"fh": 47,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 36.643761074075
+	},
+	"black_elephant": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 35.643761074075
+	},
+	"black_general": {
+		"angles": 16,
+		"fh": 57,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 46.643761074075
+	},
+	"black_horse": {
+		"angles": 16,
+		"fh": 51,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 40.0009734643885
+	},
+	"black_soldier": {
+		"angles": 16,
+		"fh": 38,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 29.5721239031346
+	},
+	"brazier": {
+		"angles": 1,
+		"fh": 36,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 27.5721239031346
+	},
+	"coin": {
+		"angles": 1,
+		"fh": 29,
+		"fw": 31,
+		"poses": 1,
+		"px": 15.5,
+		"py": 18.0009734643885
+	},
+	"gate": {
+		"angles": 1,
+		"fh": 93,
+		"fw": 71,
+		"poses": 1,
+		"px": 35.5,
+		"py": 69.1452212706577
+	},
+	"pine": {
+		"angles": 8,
+		"fh": 69,
+		"fw": 41,
+		"poses": 1,
+		"px": 20.5,
+		"py": 54.7870354159558
+	},
+	"red_advisor": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 37.5721239031346
+	},
+	"red_cannon": {
+		"angles": 16,
+		"fh": 54,
+		"fw": 39,
+		"poses": 3,
+		"px": 19.5,
+		"py": 40.4298230256423
+	},
+	"red_chariot": {
+		"angles": 16,
+		"fh": 47,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 36.643761074075
+	},
+	"red_elephant": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 35.643761074075
+	},
+	"red_general": {
+		"angles": 16,
+		"fh": 57,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 46.643761074075
+	},
+	"red_horse": {
+		"angles": 16,
+		"fh": 51,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 40.0009734643885
+	},
+	"red_soldier": {
+		"angles": 16,
+		"fh": 38,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 29.5721239031346
+	},
+	"willow": {
+		"angles": 8,
+		"fh": 68,
+		"fw": 47,
+		"poses": 1,
+		"px": 23.5,
+		"py": 51.8586725868961
+	}
+}

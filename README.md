@@ -49,7 +49,7 @@ The full rules and the reasoning behind them are in
 ## Features
 
 - Two players on one device, or one player against the computer.
-- Pick the board look on the start screen: the ninja courtyard (default) or the classic round pieces; works upright and sideways.
+- Pick the board look on the start screen: Three Kingdoms (default, sprite-stacked warriors) or wooden chessmen. Upright and sideways; touch, mouse or keyboard only.
 - Five computer levels: beginner, casual, standard, challenging, master. The AI searches
   with expectiminimax, so it plays around the pieces it cannot see.
 - Pixel-art fighters play a short fight for every capture.
@@ -101,7 +101,7 @@ and for hosting the web build.
 | `game/engine/` | Rules, board, match state and the AI. No interface code. |
 | `game/presentation/` | Screens, board drawing, fight animations, sound synthesis. |
 | `game/assets/fighters/` | Fighter sprite sheets. |
-| `game/assets/ninja/` | Ninja-courtyard fighters and scenery, made by `godot --headless --path game --script res://tools/bake.gd`; do not edit by hand. |
+| `game/assets/stacks/` | Warriors, scenery and wooden pieces, made by `godot --headless --path game --script res://tools/bake.gd`; do not edit by hand. |
 | `game/tools/` | The models and baking script for those images; not shipped. |
 | `game/assets/fonts/` | The bundled pixel font and its licenses. |
 | `game/tests/` | The test suite. |

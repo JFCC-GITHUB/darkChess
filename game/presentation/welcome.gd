@@ -14,7 +14,7 @@ const Copy = preload("res://presentation/copy.gd")
 const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "view", "stats", "sound_options"]
 const Types = preload("res://engine/types.gd")
 ## Title rows that pick one of several values; the value lives in the variable of the same name.
-const _CHOICES := {"rules": ["standard", "chain", "dark"], "view": ["ninja", "classic"]}
+const _CHOICES := {"rules": ["standard", "chain", "dark"], "view": ["sanguo", "classic"]}
 const AiLevels = preload("res://engine/ai_levels.gd")
 const _STRENGTH_ROWS: PackedStringArray = ["beginner", "casual", "standard", "challenging", "master", "back"]
 const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
@@ -22,7 +22,7 @@ const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
 ## Rules for the next match; kept while the game runs, standard at every launch.
 var rules: String = "standard"
 ## How the match is drawn; main.gd remembers it between launches.
-var view: String = "ninja"
+var view: String = "sanguo"
 
 var _choice_labels := {}
 var _list: String = "title"

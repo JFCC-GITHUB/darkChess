@@ -4,7 +4,7 @@ const Match = preload("res://engine/match.gd")
 const Ai = preload("res://engine/ai.gd")
 const AiLevels = preload("res://engine/ai_levels.gd")
 const BoardViewScript = preload("res://presentation/board_view.gd")
-const NinjaBoardScript = preload("res://presentation/ninja_board_view.gd")
+const SanguoBoardScript = preload("res://presentation/sanguo_board_view.gd")
 ## Panel height under the board in a tall window, in the 720 x 1280 design space.
 const PORTRAIT_PANEL := 440.0
 const HudScript = preload("res://presentation/hud.gd")
@@ -42,7 +42,7 @@ var result_played := false
 var welcome: Control
 var board: Control
 var classic_board: Control
-var ninja_board: Control
+var sanguo_board: Control
 var view_path := "user://view.cfg"
 var hud: Control
 var fights: Control
@@ -61,7 +61,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	welcome = WelcomeScript.new()
 	classic_board = BoardViewScript.new()
-	ninja_board = NinjaBoardScript.new()
+	sanguo_board = SanguoBoardScript.new()
 	welcome.view = _load_view()
 	board = _board_for(welcome.view)
 	hud = HudScript.new()
@@ -75,10 +75,10 @@ func _ready() -> void:
 	stats_screen = StatsScript.new()
 	stats = Stats.load_from(stats_path)
 	chain_banner = _make_chain_banner()
-	for node in [audio, classic_board, ninja_board, hud, fights, chain_banner, welcome, ai_timer, options, result_screen, stats_screen]:
+	for node in [audio, classic_board, sanguo_board, hud, fights, chain_banner, welcome, ai_timer, options, result_screen, stats_screen]:
 		add_child(node)
 	# 1 is the anchors layout. A new Control stays in position mode, which leaves width at 0.
-	for node in [classic_board, ninja_board, hud, fights, welcome, options, result_screen, stats_screen]:
+	for node in [classic_board, sanguo_board, hud, fights, welcome, options, result_screen, stats_screen]:
 		node.layout_mode = 1
 	_apply_layout()
 	fights.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -86,7 +86,7 @@ func _ready() -> void:
 	welcome.mouse_filter = Control.MOUSE_FILTER_STOP
 	options.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	classic_board.square_pressed.connect(_on_square)
-	ninja_board.square_pressed.connect(_on_square)
+	sanguo_board.square_pressed.connect(_on_square)
 	welcome.view_changed.connect(_save_view)
 	hud.undo_pressed.connect(_on_undo)
 	hud.resign_pressed.connect(_on_resign)
@@ -115,7 +115,7 @@ func _ready() -> void:
 	stats_screen.move_to_front()
 	audio.start_music()
 	classic_board.set_board_visible(false)
-	ninja_board.set_board_visible(false)
+	sanguo_board.set_board_visible(false)
 	hud.set_hud_visible(false)
 	if "--fighter-demo" in OS.get_cmdline_user_args():
 		_start_fighter_demo()
@@ -132,12 +132,12 @@ func _apply_layout() -> void:
 	var design := Vector2i(720, 1280) if portrait else Vector2i(1280, 720)
 	if window.content_scale_size != design:
 		window.content_scale_size = design
-	for node in [classic_board, ninja_board]:
+	for node in [classic_board, sanguo_board]:
 		node.portrait = portrait
 	hud.set_portrait(portrait)
 	chain_banner.anchor_left = 0.5 if portrait else 0.375
 	chain_banner.anchor_right = chain_banner.anchor_left
-	for node in [classic_board, ninja_board, fights]:
+	for node in [classic_board, sanguo_board, fights]:
 		_fill_side(node, 0.0, 1.0 if portrait else 0.75)
 		if portrait:
 			node.offset_bottom = -PORTRAIT_PANEL
@@ -149,13 +149,13 @@ func _apply_layout() -> void:
 
 
 func _board_for(view: String) -> Control:
-	return classic_board if view == "classic" else ninja_board
+	return classic_board if view == "classic" else sanguo_board
 
 
 func _load_view() -> String:
 	var config := ConfigFile.new()
 	config.load(view_path)
-	return "classic" if str(config.get_value("view", "board", "")) == "classic" else "ninja"
+	return "classic" if str(config.get_value("view", "board", "")) == "classic" else "sanguo"
 
 
 func _save_view(view: String) -> void:
@@ -217,6 +217,43 @@ func _process(_delta: float) -> void:
 		_paint()
 		return
 	_commit(move, true)
+
+## Keyboard play: arrows move a cursor, Enter picks, letters are the panel buttons.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo or state.is_empty():
+		return
+	if welcome.is_open() or options.is_open() or result_screen.is_open() or stats_screen.is_open():
+		return
+	match (event as InputEventKey).keycode:
+		KEY_LEFT, KEY_A:
+			board.move_cursor(-1, 0)
+		KEY_RIGHT, KEY_D:
+			board.move_cursor(1, 0)
+		KEY_UP, KEY_W:
+			board.move_cursor(0, -1)
+		KEY_DOWN, KEY_S:
+			board.move_cursor(0, 1)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if board.cursor < 0:
+				board.move_cursor(0, 0)
+			else:
+				_on_square(board.cursor)
+		KEY_Z, KEY_U:
+			_on_undo()
+		KEY_X:
+			_on_stop()
+		KEY_N:
+			_on_new_match()
+		KEY_R:
+			_on_resign()
+		KEY_O:
+			_on_options_pressed()
+		KEY_K:
+			hud.toggle_skip()
+		_:
+			return
+	hud.show_keys(true)
+	get_viewport().set_input_as_handled()
 
 func _ai_turn() -> bool:
 	return state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] == state["ai_color"]
@@ -505,6 +542,9 @@ func _begin(settings: Dictionary) -> void:
 	result_screen.hide()
 	selected = -1
 	last = []
+	classic_board.cursor = -1
+	sanguo_board.cursor = -1
+	hud.show_keys(false)
 	welcome.hide()
 	board.set_board_visible(false)
 	board = _board_for(welcome.view)

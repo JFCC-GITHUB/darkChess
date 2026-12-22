@@ -46,6 +46,7 @@ noncommercial licenses must travel with it too.
 
 The web build uses threads, which browsers only allow on a page that is "cross-origin isolated".
 
+- **Preview:** the same `Pages` workflow also builds the latest `master` under `/lab/`, to try on a phone before a release.
 - **GitHub Pages** (the project's own setup): the `Pages` workflow publishes the web zip from
   the latest release. The build's service worker adds the needed headers, so no server
   setup is needed. The first visit reloads once.

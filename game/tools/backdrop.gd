@@ -8,7 +8,7 @@ static func _h(x: int, y: int) -> float:
 
 static func _save(img: Image, name: String) -> void:
 	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-	img.save_png("res://assets/ninja/bg_%s.png" % name)
+	img.save_png("res://assets/stacks/bg_%s.png" % name)
 
 static func _img(w: int, h: int) -> Image:
 	return Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -22,6 +22,7 @@ static func bake() -> void:
 	_disc("moon", 34, Color("ff6a50"), Color("d8302e"), false)
 	_grass()
 	_wall()
+	_rampart()
 
 # Periodic over 512 dots, so it tiles without a seam.
 static func _ridge(name: String, h: int, phase: int, dusk: Array, moon: Array) -> void:
@@ -86,3 +87,21 @@ static func _wall() -> void:
 				c = c.lightened(0.12)
 			img.set_pixel(x, y, c)
 	_save(img, "wall")
+
+# The distant city wall: battlements on top of courses of brick.
+static func _rampart() -> void:
+	var img := _img(48, 20)
+	for y in 20:
+		for x in 48:
+			var merlon := x % 12 < 8
+			if y < 5 and not merlon:
+				continue
+			var row := y / 4
+			var c := Color("6a5468") if _h((x + row * 6) / 12, row) > 0.4 else Color("5d495e")
+			if y % 4 == 3 or (x + row * 6) % 12 == 0:
+				c = Color("2e2238")
+			elif y == 0 or y == 5:
+				c = c.lightened(0.16)
+			img.set_pixel(x, y, c)
+	_save(img, "rampart")
+

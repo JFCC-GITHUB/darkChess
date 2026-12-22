@@ -66,8 +66,9 @@ const PHRASES := {
 	"rules_dark": "暗棋連吃",
 	"stop_chain": "停手",
 	"chain": "連吃",
-	"view_ninja": "忍者庭院",
-	"view_classic": "傳統棋子",
+	"view_sanguo": "三國模式",
+	"view_classic": "木頭棋子",
+	"keys_help": "方向鍵移動　Enter 選取　Z 悔棋　X 停手　N 新局　R 認輸　O 聲音　K 略過",
 }
 
 ## 8x8 shapes, doubled to 16x16. x = the icon tint, i = ink, r = red, k = black, b = blue-gray.
@@ -161,7 +162,8 @@ const _ICONS := {
 	"rules_dark": ["skip", "k"],
 	"stop_chain": ["cross", "b"],
 	"chain": ["burst", "r"],
-	"view_ninja": ["star", "b"],
+	"view_sanguo": ["star", "b"],
+	"keys_help": ["eq_bars", "b"],
 	"view_classic": ["twin_star", "b"],
 }
 

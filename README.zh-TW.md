@@ -46,7 +46,7 @@
 ## 特色
 
 - 兩人同機對弈，或單人對電腦。
-- 開局畫面可選棋盤畫面：忍者庭院（預設）或傳統棋子；直式與橫式都能玩。
+- 開局畫面可選棋盤畫面：三國模式（預設，體素點陣角色）或木頭棋子；直式與橫式都能玩，支援觸控、滑鼠與純鍵盤。
 - 電腦有五種強度：入門、休閒、標準、挑戰、大師。電腦使用 expectiminimax 搜尋，
   會把看不到的蓋牌也納入考量。
 - 每次吃子都有像素風格的角色對決動畫。
@@ -96,7 +96,7 @@ godot --headless --path game --script res://tests/run.gd
 | `game/engine/` | 規則、棋盤、對局狀態與電腦對手，不含介面程式。 |
 | `game/presentation/` | 畫面、棋盤繪製、對決動畫、音效合成。 |
 | `game/assets/fighters/` | 角色像素動畫圖。 |
-| `game/assets/ninja/` | 忍者庭院的角色與場景圖，由 `godot --headless --path game --script res://tools/bake.gd` 產生，請勿手改。 |
+| `game/assets/stacks/` | 三國模式與木頭棋子的圖，由 `godot --headless --path game --script res://tools/bake.gd` 產生，請勿手改。 |
 | `game/tools/` | 上面那些圖的原始模型與烘圖程式，不打包進遊戲。 |
 | `game/assets/fonts/` | 內建像素字型與其授權文件。 |
 | `game/tests/` | 測試。 |

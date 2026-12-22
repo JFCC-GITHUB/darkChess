@@ -1,11 +1,12 @@
 # godot --headless --path game --script res://tools/bake.gd
-# Writes assets/ninja/: one atlas per model (columns = angles, rows = poses), stacks.json and the backdrop.
+# Writes assets/stacks/: one atlas per model (columns = angles, rows = poses), stacks.json and the backdrop.
 extends SceneTree
 
 const Models := preload("res://tools/stack_models.gd")
 const StackModel := preload("res://tools/stack_model.gd")
 const Backdrop := preload("res://tools/backdrop.gd")
-const OUT := "res://assets/ninja/"
+const Wood := preload("res://tools/wood.gd")
+const OUT := "res://assets/stacks/"
 const ANGLES := 16
 const PROP_ANGLES := 8
 const ELEV := 40.0
@@ -20,10 +21,14 @@ func _init() -> void:
 			_bake(meta, "%s_%s" % [side, rank], poses, ANGLES)
 	_bake(meta, "coin", [Models.coin()], 1)
 	for name: String in Models.PROPS:
-		_bake(meta, name, [Models.prop(name)], PROP_ANGLES)
+		# The gate is only ever seen from the front.
+		_bake(meta, name, [Models.prop(name)], 1 if name == "gate" else PROP_ANGLES)
+	for name: String in Models.MOVING:
+		_bake(meta, name, [Models.prop(name, 0), Models.prop(name, 1), Models.prop(name, -1)], 1)
 	var out := FileAccess.open(OUT + "stacks.json", FileAccess.WRITE)
 	out.store_string(JSON.stringify(meta, "\t"))
 	Backdrop.bake()
+	Wood.bake()
 	quit()
 
 func _bake(meta: Dictionary, name: String, poses: Array, angles: int) -> void:

@@ -34,6 +34,7 @@ var _result_label: Label
 var _skip_mark: Control
 var _stop_row: Control
 var _columns: BoxContainer
+var _keys_help: Label
 
 
 func _ready() -> void:
@@ -123,6 +124,12 @@ func _ready() -> void:
 	skip_row.add_child(Copy.make_icon("skip"))
 	skip_row.add_child(skip_label)
 	actions.add_child(skip_row)
+	_keys_help = _ink_label()
+	_keys_help.text = Copy.text("keys_help")
+	_keys_help.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_keys_help.add_theme_font_size_override("font_size", 18)
+	_keys_help.visible = false
+	box.add_child(_keys_help)
 
 
 func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void:
@@ -182,14 +189,23 @@ func tray_point(color: String) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * center
 
 
+## The key list shows only while the keyboard is in use.
+func show_keys(on: bool) -> void:
+	_keys_help.visible = on
+
+
+func toggle_skip() -> void:
+	skip_fights = not skip_fights
+	skip_toggled.emit(skip_fights)
+	if _skip_mark != null:
+		_skip_mark.queue_redraw()
+
+
 func _on_skip_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
-			skip_fights = not skip_fights
-			skip_toggled.emit(skip_fights)
-			if _skip_mark != null:
-				_skip_mark.queue_redraw()
+			toggle_skip()
 			get_viewport().set_input_as_handled()
 
 
