@@ -7,9 +7,12 @@ const PER_SIDE := {"general": 1, "advisor": 2, "elephant": 2, "chariot": 2, "hor
 const COLS := 4
 const ROWS := 8
 const SQUARES := 32
+## "chain": keep capturing with the same piece. "dark": chain, plus attacks on face-down neighbours.
+const RULES: Array[String] = ["standard", "chain", "dark"]
 const REASONS: Array[String] = [
 	"game-over", "empty-square", "already-face-up", "not-your-piece", "not-adjacent",
 	"destination-occupied", "illegal-capture", "cannon-needs-one-screen", "no-target",
+	"chain-active", "no-chain",
 ]
 
 static func opposite(color: String) -> String:

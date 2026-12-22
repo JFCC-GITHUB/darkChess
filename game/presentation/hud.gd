@@ -14,6 +14,7 @@ signal resign_pressed
 signal new_match_pressed
 signal skip_toggled(on: bool)
 signal options_pressed
+signal stop_pressed
 
 var skip_fights: bool = false
 
@@ -31,6 +32,7 @@ var _black_tray_label: Label
 var _quiet_label: Label
 var _result_label: Label
 var _skip_mark: Control
+var _stop_row: Control
 
 
 func _ready() -> void:
@@ -72,6 +74,18 @@ func _ready() -> void:
 	_black_tray_label = _tray_row(box, "tray_black")
 	box.add_child(_icon_row(_quiet_icon, _quiet_label))
 	box.add_child(_icon_row(_result_icon, _result_label))
+
+	var stop := _cream_button(Copy.text("stop_chain"))
+	stop.pressed.connect(func() -> void: stop_pressed.emit())
+	_stop_row = _button_row("stop_chain", stop)
+	_stop_row.visible = false
+	box.add_child(_stop_row)
+	var stop_style := (stop.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	stop_style.border_color = BanqiTheme.RED
+	stop_style.set_border_width_all(4)
+	stop_style.set_content_margin_all(10)
+	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
+		stop.add_theme_stylebox_override(state_name, stop_style)
 
 	var undo := _cream_button(Copy.text("undo"))
 	undo.pressed.connect(func() -> void: undo_pressed.emit())
@@ -123,6 +137,10 @@ func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void
 	_black_tray_label.text = black_tray
 	_black_tray_label.add_theme_color_override("font_color", _tray_color(black_tray))
 	_quiet_label.text = "%s %d" % [Copy.text("quiet"), int(state.get("quiet_plies", 0))]
+
+	# Only the person holding the chain gets the stop button.
+	var ai_turn: bool = state.get("mode", "") == "pvc" and state.get("turn", "") == state.get("ai_color", "")
+	_stop_row.visible = int(state.get("chain", -1)) >= 0 and state.get("status", "") == "in_progress" and not ai_turn
 
 	var result := Copy.result_id(state)
 	_result_label.visible = result != ""

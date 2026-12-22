@@ -61,6 +61,11 @@ const PHRASES := {
 	"confirm_reset": "確定要清除全部戰績嗎？",
 	"confirm": "確定",
 	"cancel": "取消",
+	"rules_standard": "標準",
+	"rules_chain": "明棋連吃",
+	"rules_dark": "暗棋連吃",
+	"stop_chain": "停手",
+	"chain": "連吃",
 }
 
 ## 8x8 shapes, doubled to 16x16. x = the icon tint, i = ink, r = red, k = black, b = blue-gray.
@@ -149,6 +154,11 @@ const _ICONS := {
 	"confirm_reset": ["plus", "r"],
 	"confirm": ["note", "i"],
 	"cancel": ["back", "r"],
+	"rules_standard": ["bars", "b"],
+	"rules_chain": ["skip", "r"],
+	"rules_dark": ["skip", "k"],
+	"stop_chain": ["cross", "b"],
+	"chain": ["burst", "r"],
 }
 
 static var _mask_cache: Dictionary = {}

@@ -20,6 +20,8 @@ static func new_match(options: Dictionary) -> Dictionary:
 		"mode": mode,
 		"ai_difficulty": options.get("ai_difficulty", "") if mode == "pvc" else "",
 		"ai_color": "",
+		"rules": options.get("rules", "standard"),
+		"chain": -1,
 		"history": [],
 		"quiet_plies": 0,
 		"status": "in_progress",
@@ -44,6 +46,8 @@ static func undo(state: Dictionary) -> Variant:
 	restored["mode"] = state["mode"]
 	restored["ai_difficulty"] = state["ai_difficulty"]
 	restored["rng_seed"] = state["rng_seed"]
+	restored["rules"] = state["rules"]
+	restored["chain"] = record["chain"]
 	if history.size() == 1:
 		restored["ai_color"] = ""
 		restored["first_player_color"] = ""
@@ -87,7 +91,8 @@ static func summary(state: Dictionary) -> Dictionary:
 	return {
 		"kind": res["kind"],
 		"winner": str(state["winner"]),
-		"moves": state["history"].size(),
+		# A whole chain is one move.
+		"moves": state["history"].filter(func(r: Dictionary) -> bool: return r["chain"] < 0).size(),
 		"captured_red": captured["red"],
 		"captured_black": captured["black"],
 		"reason": reason,
@@ -100,6 +105,23 @@ static func legal_moves(state: Dictionary) -> Array:
 
 static func is_legal(state: Dictionary, move: Dictionary) -> bool:
 	return _validate(state, move) == ""
+
+## Enemy pieces eaten so far by the turn the last record belongs to; 0 unless the last record ate one.
+static func chain_count(state: Dictionary) -> int:
+	var history: Array = state["history"]
+	var n := 0
+	for i in range(history.size() - 1, -1, -1):
+		var record: Dictionary = history[i]
+		if not _ate(record):
+			break
+		n += 1
+		if record["chain"] < 0:
+			break
+	return n
+
+## A strike can also lose the attacker: that records a capture, but not one by the mover.
+static func _ate(record: Dictionary) -> bool:
+	return record["captured"] != null and record["captured"]["color"] != record["mover"]
 
 static func side_to_move(state: Dictionary) -> Variant:
 	var turn := str(state["turn"])
@@ -130,6 +152,11 @@ static func _validate(state: Dictionary, move: Dictionary) -> String:
 	if state["status"] != "in_progress":
 		return "game-over"
 	var kind := str(move["kind"])
+	var chain: int = state["chain"]
+	if kind == "stop":
+		return "" if chain >= 0 else "no-chain"
+	if chain >= 0 and (kind == "flip" or kind == "slide" or int(move["from"]) != chain):
+		return "chain-active"
 	if kind == "flip":
 		var target = _piece_at(state, int(move["square"]))
 		if target == null:
@@ -151,6 +178,14 @@ static func _validate(state: Dictionary, move: Dictionary) -> String:
 		if target != null:
 			return "destination-occupied"
 		return ""
+	if kind == "strike":
+		if state["rules"] != "dark" or attacker["type"] == "cannon":
+			return "illegal-capture"
+		if not Rules.is_adjacent(int(move["from"]), int(move["to"])):
+			return "not-adjacent"
+		if target == null:
+			return "no-target"
+		return "already-face-up" if target["face_up"] else ""
 	if kind == "capture":
 		if not Rules.is_adjacent(int(move["from"]), int(move["to"])):
 			return "not-adjacent"
@@ -201,8 +236,11 @@ static func _finish(state: Dictionary) -> void:
 
 static func _apply_effects(state: Dictionary, move: Dictionary) -> Dictionary:
 	var before := Board.encode(state)
+	var mover := str(state["turn"])
+	var chain: int = state["chain"]
 	var captured = null
 	var fight := ""
+	var ate_at := -1
 	var kind := str(move["kind"])
 	if kind == "flip":
 		var piece: Dictionary = state["board"][int(move["square"])]
@@ -213,31 +251,59 @@ static func _apply_effects(state: Dictionary, move: Dictionary) -> Dictionary:
 			if state["mode"] == "pvc":
 				state["ai_color"] = Types.opposite(piece["color"])
 		state["quiet_plies"] = 0
-	else:
-		var attacker: Dictionary = state["board"][int(move["from"])]
+	elif kind != "stop":
+		var from_sq := int(move["from"])
+		var to_sq := int(move["to"])
+		var attacker: Dictionary = state["board"][from_sq]
 		if kind == "slide":
-			state["board"][int(move["to"])] = attacker
-			state["board"][int(move["from"])] = null
+			state["board"][to_sq] = attacker
+			state["board"][from_sq] = null
 			state["quiet_plies"] = int(state["quiet_plies"]) + 1
 		else:
-			var defender: Dictionary = state["board"][int(move["to"])]
-			defender["captured"] = true
-			captured = defender.duplicate(true)
-			fight = _fight_for(attacker, defender, kind == "cannon")
-			state["board"][int(move["to"])] = attacker
-			state["board"][int(move["from"])] = null
+			var defender: Dictionary = state["board"][to_sq]
+			defender["face_up"] = true
 			state["quiet_plies"] = 0
-	if str(state["turn"]) != "":
+			# A strike on an own piece only reveals it.
+			if defender["color"] != attacker["color"]:
+				if kind != "strike" or Rules.can_capture(attacker["type"], defender["type"]):
+					defender["captured"] = true
+					captured = defender.duplicate(true)
+					fight = _fight_for(attacker, defender, kind == "cannon")
+					state["board"][to_sq] = attacker
+					state["board"][from_sq] = null
+					ate_at = to_sq
+				else:
+					attacker["captured"] = true
+					captured = attacker.duplicate(true)
+					fight = _fight_for(defender, attacker, false)
+					state["board"][from_sq] = null
+	state["chain"] = -1
+	if ate_at >= 0 and state["rules"] != "standard" and _has_both_sides(state) \
+			and not _piece_moves(state, ate_at).filter(func(m: Dictionary) -> bool: return m["kind"] != "slide").is_empty():
+		state["chain"] = ate_at
+	elif str(state["turn"]) != "":
 		state["turn"] = Types.opposite(state["turn"])
-	var record := {"move": move.duplicate(true), "captured": captured, "fight": fight, "before": before}
+	var record := {"move": move.duplicate(true), "mover": mover, "chain": chain, "captured": captured, "fight": fight, "before": before}
 	state["history"].append(record)
 	_finish(state)
 	return record
+
+static func _has_both_sides(state: Dictionary) -> bool:
+	var seen := {}
+	for piece in state["board"]:
+		if piece != null and not piece["captured"]:
+			seen[piece["color"]] = true
+	return seen.size() == 2
 
 static func _generate(state: Dictionary) -> Array:
 	if state["status"] != "in_progress":
 		return []
 	var moves: Array = []
+	var chain: int = state["chain"]
+	if chain >= 0:
+		moves = _piece_moves(state, chain).filter(func(m: Dictionary) -> bool: return m["kind"] != "slide")
+		moves.append({"kind": "stop"})
+		return moves
 	for i in 32:
 		var piece = state["board"][i]
 		if piece != null and not piece["face_up"]:
@@ -246,23 +312,31 @@ static func _generate(state: Dictionary) -> Array:
 		return moves
 	for from_sq in 32:
 		var piece = state["board"][from_sq]
-		if piece == null or not piece["face_up"] or piece["color"] != state["turn"]:
-			continue
-		for to_sq in _neighbors(from_sq):
-			var target = state["board"][to_sq]
-			if target == null:
-				moves.append({"kind": "slide", "from": from_sq, "to": to_sq})
-			elif target["face_up"] and target["color"] != piece["color"] and Rules.can_capture(piece["type"], target["type"]):
-				moves.append({"kind": "capture", "from": from_sq, "to": to_sq})
-		if piece["type"] == "cannon":
-			for to_sq in _ray_targets(state, from_sq):
-				var span: Array = Rules.between(from_sq, to_sq)
-				var screen := -1
-				for sq in span:
-					if state["board"][sq] != null:
-						screen = sq
-						break
-				moves.append({"kind": "cannon", "from": from_sq, "to": to_sq, "screen": screen})
+		if piece != null and piece["face_up"] and piece["color"] == state["turn"]:
+			moves.append_array(_piece_moves(state, from_sq))
+	return moves
+
+static func _piece_moves(state: Dictionary, from_sq: int) -> Array:
+	var moves: Array = []
+	var piece: Dictionary = state["board"][from_sq]
+	for to_sq in _neighbors(from_sq):
+		var target = state["board"][to_sq]
+		if target == null:
+			moves.append({"kind": "slide", "from": from_sq, "to": to_sq})
+		elif not target["face_up"]:
+			if state["rules"] == "dark" and piece["type"] != "cannon":
+				moves.append({"kind": "strike", "from": from_sq, "to": to_sq})
+		elif target["color"] != piece["color"] and Rules.can_capture(piece["type"], target["type"]):
+			moves.append({"kind": "capture", "from": from_sq, "to": to_sq})
+	if piece["type"] == "cannon":
+		for to_sq in _ray_targets(state, from_sq):
+			var span: Array = Rules.between(from_sq, to_sq)
+			var screen := -1
+			for sq in span:
+				if state["board"][sq] != null:
+					screen = sq
+					break
+			moves.append({"kind": "cannon", "from": from_sq, "to": to_sq, "screen": screen})
 	return moves
 
 static func _neighbors(square: int) -> Array[int]:
@@ -307,6 +381,6 @@ static func _quiet_from(history: Array) -> int:
 	for record in history:
 		if record["move"]["kind"] == "slide":
 			n += 1
-		else:
+		elif record["move"]["kind"] != "stop":
 			n = 0
 	return n

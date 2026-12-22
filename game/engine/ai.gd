@@ -101,9 +101,9 @@ static func _to_dict(m: int) -> Dictionary:
 	var t := (m >> 7) & 31
 	match m & 3:
 		0:
-			return {"kind": "flip", "square": f}
+			return {"kind": "flip", "square": f} if f == t else {"kind": "strike", "from": f, "to": t}
 		1:
-			return {"kind": "slide", "from": f, "to": t}
+			return {"kind": "stop"} if f == t else {"kind": "slide", "from": f, "to": t}
 		2:
 			return {"kind": "capture", "from": f, "to": t}
 		_:
@@ -115,6 +115,7 @@ static func _build(view: Dictionary, params: Dictionary) -> Search:
 	return s
 
 ## Move codes: kind (0 flip, 1 slide, 2 capture, 3 cannon) | from << 2 | to << 7 | (screen + 1) << 12.
+## from == to marks a flip (kind 0) or a chain stop (kind 1); kind 0 with from != to is a strike.
 ## Cells: -1 empty, 0 face-down, otherwise color * 8 + rank (red 0, black 1).
 class Search extends RefCounted:
 	const AiPool = preload("res://engine/ai_pool.gd")
@@ -141,6 +142,9 @@ class Search extends RefCounted:
 	var pool_total := 0
 	var up: Array = [0, 0]
 	var turn := 0
+	var chain := -1
+	var chains := false
+	var dark := false
 	var quiet := 0
 	var hash := 0
 	var tt := {}
@@ -198,6 +202,12 @@ class Search extends RefCounted:
 		if turn == 1:
 			hash ^= zt
 		quiet = int(v.get("quiet_plies", 0))
+		var rules := str(v.get("rules", "standard"))
+		chains = rules != "standard"
+		dark = rules == "dark"
+		chain = int(v.get("chain", -1))
+		if chain >= 0:
+			hash ^= z[chain * 16 + 8]  # cell code 8 is never a piece
 		for ki in 14:
 			hash ^= zp[ki * 8 + poolc[ki]]
 		view = {"board": board, "turn": SIDES_[turn], "status": "in_progress", "winner": "",
@@ -210,9 +220,12 @@ class Search extends RefCounted:
 
 	func gen(tt_move: int) -> Array:
 		var keys: Array = []
+		if chain >= 0:
+			var stop: int = 1 | (chain << 2) | (chain << 7)
+			keys.append(((200 + (100000 if stop == tt_move else 0)) << 18 if ordered else 0) | stop)
 		for f in 32:
 			var code: int = cells[f]
-			if code < 0:
+			if code < 0 or (chain >= 0 and f != chain):
 				continue
 			if code == 0:
 				if pool_total > 0:
@@ -227,6 +240,8 @@ class Search extends RefCounted:
 				var m := 0
 				var score := 0
 				if target == -1:
+					if chain >= 0:
+						continue
 					m = 1 | (f << 2) | (t << 7)
 					if ordered:
 						score = 500
@@ -235,6 +250,9 @@ class Search extends RefCounted:
 							if o > 0 and (o >> 3) != turn and can[rank * 8 + (o & 7)]:
 								score += 20
 								break
+				elif target == 0 and dark and rank != 2:
+					m = (f << 2) | (t << 7)
+					score = 300
 				elif target > 0 and (target >> 3) != turn and can[rank * 8 + (target & 7)]:
 					m = 2 | (f << 2) | (t << 7)
 					score = 1000 + VAL_[target & 7] * 10 - VAL_[rank]
@@ -242,22 +260,20 @@ class Search extends RefCounted:
 					continue
 				if m == tt_move:
 					score += 100000
-				keys.append((score << 18) | m)
+				keys.append(((score if ordered else 0) << 18) | m)
 			if rank == 2:
 				for line in rays[f]:
+					var sq := jump(line)
+					if sq < 0:
+						continue
 					var screen := -1
-					for sq in line:
-						var occ: int = cells[sq]
-						if occ == -1:
-							continue
-						if screen == -1:
-							screen = sq
-							continue
-						if occ > 0 and (occ >> 3) != turn:
-							var m: int = 3 | (f << 2) | (sq << 7) | ((screen + 1) << 12)
-							var score: int = 1000 + VAL_[occ & 7] * 10 + (100000 if m == tt_move else 0)
-							keys.append(((score if ordered else 0) << 18) | m)
-						break
+					for s in line:
+						if cells[s] != -1:
+							screen = s
+							break
+					var m: int = 3 | (f << 2) | (sq << 7) | ((screen + 1) << 12)
+					var score: int = 1000 + VAL_[cells[sq] & 7] * 10 + (100000 if m == tt_move else 0)
+					keys.append(((score if ordered else 0) << 18) | m)
 		if ordered:
 			keys.sort()
 			keys.reverse()
@@ -267,9 +283,52 @@ class Search extends RefCounted:
 			out[i] = int(keys[i]) & 0x3FFFF
 		return out
 
+	## Square a cannon of the side to move can jump onto along `line`, or -1.
+	func jump(line: Array) -> int:
+		var screened := false
+		for sq in line:
+			var occ: int = cells[sq]
+			if occ == -1:
+				continue
+			if screened:
+				return sq if occ > 0 and (occ >> 3) != turn else -1
+			screened = true
+		return -1
+
+	## Whether the piece that just ate at `sq` can eat again (mirrors the rules engine).
+	func can_continue(sq: int) -> bool:
+		if not chains or up[turn ^ 1] + pool_color[turn ^ 1] == 0:
+			return false
+		var rank: int = cells[sq] & 7
+		for t in nb[sq]:
+			var target: int = cells[t]
+			if target == 0 and dark and rank != 2:
+				return true
+			if target > 0 and (target >> 3) != turn and can[rank * 8 + (target & 7)]:
+				return true
+		if rank == 2:
+			for line in rays[sq]:
+				if jump(line) >= 0:
+					return true
+		return false
+
+	## Ends a step of the turn: the same side keeps moving when `sq` >= 0, else the turn passes.
+	func advance(sq: int) -> void:
+		if chain >= 0:
+			hash ^= z[chain * 16 + 8]
+		chain = sq
+		if chain >= 0:
+			hash ^= z[chain * 16 + 8]
+		else:
+			turn ^= 1
+			hash ^= zt
+
 	func do_move(m: int) -> void:
 		var f := (m >> 2) & 31
 		var t := (m >> 7) & 31
+		if (m & 3) == 1 and f == t:  # stop
+			advance(-1)
+			return
 		var code: int = cells[f]
 		if (m & 3) == 1:
 			quiet += 1
@@ -278,54 +337,86 @@ class Search extends RefCounted:
 			hash ^= z[t * 16 + victim]
 			up[victim >> 3] -= 1
 			quiet = 0
-		hash ^= z[f * 16 + code] ^ z[t * 16 + code] ^ zt
+		hash ^= z[f * 16 + code] ^ z[t * 16 + code]
 		cells[t] = code
 		cells[f] = -1
 		board[t] = board[f]
 		board[f] = null
-		turn ^= 1
+		advance(t if (m & 3) != 1 and can_continue(t) else -1)
 
-	func undo_move(m: int, victim: int, q: int, h: int) -> void:
+	## `side`, `c`, `q` and `h` are turn, chain, quiet and hash from before the move.
+	func undo_move(m: int, victim: int, side: int, c: int, q: int, h: int) -> void:
 		var f := (m >> 2) & 31
 		var t := (m >> 7) & 31
-		cells[f] = cells[t]
-		board[f] = board[t]
-		if (m & 3) == 1:
-			cells[t] = -1
-			board[t] = null
-		else:
-			cells[t] = victim
-			board[t] = face[victim]
-			up[victim >> 3] += 1
-		turn ^= 1
+		if f != t:
+			cells[f] = cells[t]
+			board[f] = board[t]
+			if (m & 3) == 1:
+				cells[t] = -1
+				board[t] = null
+			else:
+				cells[t] = victim
+				board[t] = face[victim]
+				up[victim >> 3] += 1
+		turn = side
+		chain = c
 		quiet = q
 		hash = h
 
-	func do_flip(sq: int, ki: int) -> void:
+	## Reveals pool piece `ki` at `sq`: a flip when `from` == `sq`, else a strike from `from`.
+	func do_reveal(from: int, sq: int, ki: int) -> void:
 		var color := ki / 7
 		var code := color * 8 + 7 - ki % 7
 		var c: int = poolc[ki]
-		hash ^= z[sq * 16] ^ z[sq * 16 + code] ^ zp[ki * 8 + c] ^ zp[ki * 8 + c - 1] ^ zt
+		hash ^= z[sq * 16] ^ zp[ki * 8 + c] ^ zp[ki * 8 + c - 1]
 		poolc[ki] = c - 1
 		pool[names[ki]] = c - 1
 		pool_color[color] -= 1
 		pool_total -= 1
-		up[color] += 1
-		cells[sq] = code
-		board[sq] = face[code]
 		quiet = 0
-		turn ^= 1
+		var attacker: int = cells[from]
+		if from == sq or color == turn:
+			up[color] += 1
+			cells[sq] = code
+			board[sq] = face[code]
+			hash ^= z[sq * 16 + code]
+			advance(-1)
+			return
+		hash ^= z[from * 16 + attacker]
+		cells[from] = -1
+		board[from] = null
+		if can[(attacker & 7) * 8 + (code & 7)]:
+			cells[sq] = attacker
+			board[sq] = face[attacker]
+			hash ^= z[sq * 16 + attacker]
+			advance(sq if can_continue(sq) else -1)
+		else:
+			up[attacker >> 3] -= 1
+			up[color] += 1
+			cells[sq] = code
+			board[sq] = face[code]
+			hash ^= z[sq * 16 + code]
+			advance(-1)
 
-	func undo_flip(sq: int, ki: int, q: int, h: int) -> void:
+	## `attacker` is the cell code `from` held before the reveal (0 for a flip).
+	func undo_reveal(from: int, sq: int, ki: int, attacker: int, side: int, c: int, q: int, h: int) -> void:
 		var color := ki / 7
 		poolc[ki] += 1
 		pool[names[ki]] = poolc[ki]
 		pool_color[color] += 1
 		pool_total += 1
-		up[color] -= 1
+		if from == sq or color == side:
+			up[color] -= 1
+		elif not can[(attacker & 7) * 8 + (color * 8 + 7 - ki % 7) % 8]:
+			up[color] -= 1
+			up[attacker >> 3] += 1
+		if from != sq:
+			cells[from] = attacker
+			board[from] = face[attacker]
 		cells[sq] = 0
 		board[sq] = {"id": "?", "color": "", "type": "", "face_up": false, "captured": false}
-		turn ^= 1
+		turn = side
+		chain = c
 		quiet = q
 		hash = h
 
@@ -342,25 +433,32 @@ class Search extends RefCounted:
 
 	## Value of playing move m for the side to move, searched to `depth` more plies.
 	func move_value(m: int, depth: int, alpha: float, beta: float, ply: int) -> float:
+		var f := (m >> 2) & 31
+		var t := (m >> 7) & 31
 		if (m & 3) == 0:
-			return chance((m >> 2) & 31, depth, alpha, beta, ply)
+			return chance(f, t, depth, alpha, beta, ply)
+		var side := turn
+		var c := chain
 		var q := quiet
 		var h := hash
-		var victim: int = cells[(m >> 7) & 31]
+		var victim: int = cells[t]
 		do_move(m)
-		var v := -search(depth - 1, -beta, -alpha, ply + 1)
-		undo_move(m, victim, q, h)
+		# Chaining on is free: every capture removes a piece, so the line ends by itself.
+		var v := search(depth, alpha, beta, ply + 1) if turn == side \
+			else -search(depth - 1, -beta, -alpha, ply + 1)
+		undo_move(m, victim, side, c, q, h)
 		return v
 
-	## Flip at `sq`: weighted average over the unseen identities. Star1-style cutoffs.
-	func chance(sq: int, depth: int, alpha: float, beta: float, ply: int) -> float:
+	## Flip (`from` == `sq`) or strike: weighted average over the unseen identities. Star1-style cutoffs.
+	func chance(from: int, sq: int, depth: int, alpha: float, beta: float, ply: int) -> float:
 		var idx: Array = []
 		for ki in 14:
 			if poolc[ki] > 0:
 				idx.append((poolc[ki] << 8) | (255 - ki))
 		idx.sort()
 		idx.reverse()
-		if idx.size() > chance_limit:
+		# A strike keeps every identity: the rare piece that beats the attacker is the risk.
+		if from == sq and idx.size() > chance_limit:
 			idx.resize(chance_limit)
 		var total := 0
 		for e in idx:
@@ -368,15 +466,16 @@ class Search extends RefCounted:
 		var kept: Array = []
 		var kept_total := 0
 		for e in idx:
-			if kept.is_empty() or float(int(e) >> 8) / float(total) >= MIN_PROB:
+			if kept.is_empty() or from != sq or float(int(e) >> 8) / float(total) >= MIN_PROB:
 				kept.append(e)
 				kept_total += int(e) >> 8
-		var lo := -beta
-		var hi := -alpha
 		var acc := 0.0
 		var done := 0.0
+		var side := turn
+		var c := chain
 		var q := quiet
 		var h := hash
+		var attacker: int = cells[from]
 		for e in kept:
 			var ki := 255 - (int(e) & 255)
 			var p := float(int(e) >> 8) / float(kept_total)
@@ -384,11 +483,12 @@ class Search extends RefCounted:
 			var a := -BOUND
 			var b := BOUND
 			if cutoffs:
-				a = clampf((lo - acc - rem * BOUND) / p, -BOUND, BOUND)
-				b = clampf((hi - acc + rem * BOUND) / p, -BOUND, BOUND)
-			do_flip(sq, ki)
-			var v := search(depth - 1, a, b, ply + 1)
-			undo_flip(sq, ki, q, h)
+				a = clampf((alpha - acc - rem * BOUND) / p, -BOUND, BOUND)
+				b = clampf((beta - acc + rem * BOUND) / p, -BOUND, BOUND)
+			do_reveal(from, sq, ki)
+			# A strike that chains on costs a ply too, or the outcomes would multiply without limit.
+			var v := search(depth - 1, a, b, ply + 1) if turn == side else -search(depth - 1, -b, -a, ply + 1)
+			undo_reveal(from, sq, ki, attacker, side, c, q, h)
 			if aborted:
 				return 0.0
 			acc += p * v
@@ -396,11 +496,11 @@ class Search extends RefCounted:
 			if cutoffs:
 				var upper := acc + (1.0 - done) * BOUND
 				var lower := acc - (1.0 - done) * BOUND
-				if upper <= lo + 1e-6:
-					return -upper
-				if lower >= hi - 1e-6:
-					return -lower
-		return -acc
+				if upper <= alpha + 1e-6:
+					return upper
+				if lower >= beta - 1e-6:
+					return lower
+		return acc
 
 	func search(depth: int, alpha: float, beta: float, ply: int) -> float:
 		tick()
@@ -410,8 +510,16 @@ class Search extends RefCounted:
 			return 0.0
 		if up[turn] == 0 and pool_color[turn] == 0:
 			return -(BOUND - ply)
+		if up[turn ^ 1] == 0 and pool_color[turn ^ 1] == 0:  # a strike can lose the last attacker
+			return BOUND - ply
 		if depth <= 0:
-			return evaluate()
+			if chain < 0:
+				return evaluate()
+			# Mid-chain leaf: score it as if the side stopped here.
+			turn ^= 1
+			var stopped := -evaluate()
+			turn ^= 1
+			return stopped
 		if not cutoffs:
 			alpha = -HUGE
 			beta = HUGE
