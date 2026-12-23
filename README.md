@@ -58,6 +58,12 @@ The full rules and the reasoning behind them are in
   no Chinese fonts installed.
 - A test suite for the rules, the AI, the interface flow and font coverage.
 
+## Changelog
+
+**0.8.0 (2026-12-23):** Three Kingdoms and wooden-chessmen boards, upright and sideways layouts, touch / mouse /
+keyboard play, and a capture animation and sound for each rank in the attacking side's colour. Details (in
+Chinese): [更新紀錄](README.zh-TW.md#更新紀錄).
+
 ## Platform notes
 
 What was tested, and what was not. I could test on Linux and in Chrome only.
