@@ -248,7 +248,14 @@ func run() -> Dictionary:
 	tone.finish_build()
 	for sound in Synth.EFFECT_NAMES:
 		h.ok(tone.has_sound(sound), "sound " + sound)
-	h.eq(Synth.EFFECT_NAMES.size(), 13, "thirteen effects")
+	h.eq(Synth.EFFECT_NAMES.size(), 25, "eleven effects and a swing and hit per rank")
+	var heard := {}
+	for sound in Synth.EFFECT_NAMES:
+		if "_" in sound:
+			var data: PackedByteArray = Synth.effect(sound).data
+			h.ok(not heard.has(data.hex_encode()) and data.size() / 2 <= int(1.1 * Synth.RATE), "own short sound " + sound)
+			heard[data.hex_encode()] = true
+	h.eq(heard.size(), 14, "fourteen rank sounds")
 	h.ok(Synth.effect("nope") == null, "unknown effect")
 	var tune: AudioStreamWAV = tone.music_stream()
 	h.eq(tune.loop_mode, AudioStreamWAV.LOOP_FORWARD, "music loops")

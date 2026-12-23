@@ -71,12 +71,19 @@ func draw_piece_at(canvas: CanvasItem, piece: Dictionary, at: Vector2, facing: V
 	_warrior(canvas, piece, _foot(at, g), g["sc"], facing, step)
 
 
-func draw_shards(canvas: CanvasItem, piece: Dictionary, at: Vector2, age: float) -> void:
+func piece_rect(piece: Dictionary) -> Rect2:
+	var g := geometry()
+	var m: Dictionary = art.meta["%s_%s" % [piece["color"], piece["type"]]]
+	var sc: float = g["sc"]
+	return Rect2(_foot(Vector2.ZERO, g) - Vector2(m["px"], m["py"]) * sc, Vector2(m["fw"], m["fh"]) * sc)
+
+
+func draw_shards(canvas: CanvasItem, piece: Dictionary, at: Vector2, age: float, tint: Color = Color.WHITE) -> void:
 	var g := geometry()
 	var m: Dictionary = art.meta["%s_%s" % [piece["color"], piece["type"]]]
 	var frame := Vector2(m["fw"], m["fh"])
 	_shards(canvas, art.texture("%s_%s" % [piece["color"], piece["type"]]), Rect2(Vector2.ZERO, frame),
-		_foot(at, g) - Vector2(m["px"], m["py"]) * float(g["sc"]), g["sc"], age)
+		_foot(at, g) - Vector2(m["px"], m["py"]) * float(g["sc"]), g["sc"], age, tint)
 
 
 func geometry() -> Dictionary:
