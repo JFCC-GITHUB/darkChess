@@ -42,15 +42,18 @@ func run() -> Dictionary:
 		if rank != "general":
 			var general: Dictionary = FightLayer.CHOREO["general"]
 			h.ok(general["sec"] > c["sec"] and general["shake"] > c["shake"] and general["burst"] > c["burst"], "the general outweighs the " + rank)
-		h.eq(_cues(rank, false, -1.0), ["swing", "hit", "fall", "slide"], rank + " cues in order")
+		var swings := ["swing_" + rank]
+		if rank == "soldier":
+			swings = [swings[0], swings[0], swings[0]]
+		h.eq(_cues(rank, false, -1.0), swings + ["hit_" + rank, "fall", "slide"], rank + " cues in order")
 		h.eq(_cues(rank, true, -1.0), [], rank + " fast fight has no cues")
-		h.ok(_cues(rank, false, 0.2).size() <= 1, rank + " skip stops later cues")
+		h.ok(_cues(rank, false, 0.1).size() <= 1, rank + " skip stops later cues")
 		var layer = _layer()
 		var count := [0]
 		layer.finished.connect(func(): count[0] += 1)
 		_play(layer, rank, false)
 		var secs := _drive(layer, 5.0)
-		h.ok(secs >= 1.0 and secs <= 1.8, rank + " takes 1 to 1.8 s")
+		h.ok(secs >= 0.9 and secs <= 1.5, rank + " takes 0.9 to 1.5 s")
 		_play(layer, rank, true)
 		secs = _drive(layer, 1.0)
 		h.ok(secs > 0.0 and secs <= 0.2, rank + " fast bounded")
@@ -68,4 +71,38 @@ func run() -> Dictionary:
 		h.ok(not layer.playing, rank + " abort stops")
 		h.eq(count[0], 4, rank + " abort finished once")
 		layer.free()
+	_stays_on_screen(h)
 	return h.report()
+
+## Every rank, on both boards, wide and tall, attacking every neighbour from every square: the
+## attacker is wholly on screen at every moment.
+func _stays_on_screen(h) -> void:
+	for script: String in ["res://presentation/board_view.gd", "res://presentation/sanguo_board_view.gd"]:
+		for shape: Array in [[Vector2(960, 720), false], [Vector2(1170, 720), false], [Vector2(720, 1118), true], [Vector2(720, 612), true]]:
+			var board = load(script).new()
+			board.size = shape[0]
+			board.portrait = shape[1]
+			var layer = FightLayer.new()
+			layer.size = shape[0]
+			layer.board = board
+			var out: Array = []
+			for rank in Types.PIECE_TYPES:
+				for from in 32:
+					for to in [from - 4, from + 4, from - 1 if from % 4 > 0 else -1, from + 1 if from % 4 < 3 else -1]:
+						if to < 0 or to > 31:
+							continue
+						var piece := {"type": rank, "color": "red"}
+						layer.play("melee", board.square_center(from), board.square_center(to), Vector2.ZERO, "X", Color.WHITE, false, piece, {"type": "horse", "color": "black"})
+						var dir: Vector2 = (layer._to - layer._from).normalized()
+						var area := Rect2(Vector2.ZERO, layer.size).grow(0.5)
+						for i in 30:
+							var now := float(FightLayer.CHOREO[rank]["settle"]) * i / 29.0
+							var at: Vector2 = layer._attack_path(now, board.piece_width(), dir)
+							var rect: Rect2 = board.piece_rect(piece)
+							rect.position += at
+							if not area.encloses(rect):
+								out.append([rank, from, to, now])
+						layer.abort()
+			h.eq(out.slice(0, 3), [], "%s %s %s attackers stay on screen" % [script.get_file(), shape[0], shape[1]])
+			layer.free()
+			board.free()

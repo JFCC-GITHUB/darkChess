@@ -147,13 +147,19 @@ func draw_piece_at(canvas: CanvasItem, piece: Dictionary, at: Vector2, _facing: 
 	_draw_man(canvas, shown, at, _metrics()["pixel"], 1.0)
 
 
-## `piece` coming apart `age` seconds after the blow: strips of it fly off and drop out.
-func draw_shards(canvas: CanvasItem, _piece: Dictionary, at: Vector2, age: float) -> void:
+## The space `piece` takes around its square's centre.
+func piece_rect(_piece: Dictionary) -> Rect2:
 	var pixel: int = _metrics()["pixel"]
-	_shards(canvas, art.texture("wood_piece"), Rect2(0, 0, 32, 36), at - Vector2(16, 18) * pixel, pixel, age)
+	return Rect2(Vector2(-16, -18) * pixel, Vector2(32, 36) * pixel)
 
 
-func _shards(canvas: CanvasItem, texture: Texture2D, source: Rect2, top_left: Vector2, scale: float, age: float) -> void:
+## `piece` coming apart `age` seconds after the blow: strips of it fly off and drop out.
+func draw_shards(canvas: CanvasItem, _piece: Dictionary, at: Vector2, age: float, tint: Color = Color.WHITE) -> void:
+	var pixel: int = _metrics()["pixel"]
+	_shards(canvas, art.texture("wood_piece"), Rect2(0, 0, 32, 36), at - Vector2(16, 18) * pixel, pixel, age, tint)
+
+
+func _shards(canvas: CanvasItem, texture: Texture2D, source: Rect2, top_left: Vector2, scale: float, age: float, tint: Color) -> void:
 	var strip := 3.0
 	var count := int(ceil(source.size.y / strip))
 	for i in count:
@@ -163,7 +169,7 @@ func _shards(canvas: CanvasItem, texture: Texture2D, source: Rect2, top_left: Ve
 		var height := minf(strip, source.size.y - i * strip)
 		var drift := Vector2((chance - 0.5) * 260.0 * age, -(120.0 + 14.0 * (count - i)) * age + 520.0 * age * age * chance)
 		canvas.draw_texture_rect_region(texture, Rect2(top_left + Vector2(0, i * strip * scale) + drift * scale / 3.0, Vector2(source.size.x, height) * scale),
-			Rect2(source.position + Vector2(0, i * strip), Vector2(source.size.x, height)))
+			Rect2(source.position + Vector2(0, i * strip), Vector2(source.size.x, height)), tint)
 
 
 ## One step on the board as it is drawn. The first key only shows the cursor.

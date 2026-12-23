@@ -1,12 +1,15 @@
 extends RefCounted
 
-## Makes every sound from code: ten short effects and one looping tune.
+## Makes every sound from code: short effects (a swing and a hit for each rank) and one looping tune.
 ## 16-bit mono 22050 Hz AudioStreamWAV buffers. No audio file is read or written.
 
 const RATE := 22050
 const EFFECT_NAMES: PackedStringArray = [
 	"flip", "slide", "fight", "refuse", "undo", "resign", "win", "draw", "tick", "click",
-	"swing", "hit", "fall",
+	"fall",
+	"swing_general", "hit_general", "swing_advisor", "hit_advisor", "swing_elephant", "hit_elephant",
+	"swing_chariot", "hit_chariot", "swing_horse", "hit_horse", "swing_cannon", "hit_cannon",
+	"swing_soldier", "hit_soldier",
 ]
 const _EFFECT_PEAK := 0.9
 const _MUSIC_PEAK := 0.5
@@ -54,16 +57,88 @@ static func effect(name: String) -> AudioStreamWAV:
 				_tone(buf, hit, 0.25, 990.0, 0.25, 16.0)
 				_noise(buf, hit, 0.05, 0.3, 90.0)
 			_tone(buf, 0.75, 0.25, 98.0, 0.6, 8.0)
-		"swing":
-			buf = _empty(0.3)
-			_glide(buf, 0.0, 0.25, 300.0, 1400.0, 0.3, 9.0)
-			_noise(buf, 0.0, 0.2, 0.35, 12.0)
-		"hit":
+		"swing_general": # a rising charge with two horns
+			buf = _empty(0.7)
+			_glide(buf, 0.0, 0.65, 110.0, 880.0, 0.35, 1.2)
+			_tone(buf, 0.0, 0.7, 196.0, 0.3, 2.5)
+			_tone(buf, 0.05, 0.65, 293.66, 0.25, 2.5)
+			_noise(buf, 0.45, 0.22, 0.25, 9.0)
+		"hit_general": # a great gong over a boom
+			buf = _empty(1.0)
+			_noise(buf, 0.0, 0.1, 0.8, 35.0)
+			_tone(buf, 0.0, 1.0, 65.0, 0.9, 4.0)
+			_tone(buf, 0.0, 1.0, 196.0, 0.4, 3.5)
+			_tone(buf, 0.0, 0.9, 293.0, 0.3, 4.5)
+			_tone(buf, 0.0, 0.6, 1175.0, 0.2, 6.0)
+		"swing_advisor": # three chimes on a breath of wind
+			buf = _empty(0.5)
+			_glide(buf, 0.0, 0.45, 500.0, 1100.0, 0.12, 3.0)
+			_noise(buf, 0.0, 0.3, 0.08, 6.0)
+			for i in 3:
+				_tone(buf, i * 0.09, 0.3, [880.0, 1175.0, 1568.0][i], 0.35, 9.0)
+		"hit_advisor": # a climbing shimmer
+			buf = _empty(0.55)
+			for i in 8:
+				_tone(buf, i * 0.035, 0.22, _SCALE[2 + i] * 2.0, 0.3, 12.0)
+			_noise(buf, 0.0, 0.4, 0.2, 7.0)
+		"swing_elephant": # a trumpet call
+			buf = _empty(0.55)
+			for voice: Array in [[1.0, 0.45], [2.0, 0.25], [3.0, 0.14]]:
+				_glide(buf, 0.0, 0.22, 220.0 * voice[0], 520.0 * voice[0], voice[1], 1.0)
+				_glide(buf, 0.22, 0.3, 520.0 * voice[0], 330.0 * voice[0], voice[1], 3.0)
+		"hit_elephant": # two deep thuds and a rumble
+			buf = _empty(0.7)
+			_tone(buf, 0.0, 0.6, 48.0, 1.0, 6.0)
+			_tone(buf, 0.0, 0.4, 72.0, 0.6, 9.0)
+			_noise(buf, 0.0, 0.12, 0.7, 25.0)
+			_tone(buf, 0.14, 0.5, 40.0, 0.8, 8.0)
+			_noise(buf, 0.14, 0.4, 0.22, 8.0)
+		"swing_chariot": # wheels clattering faster and louder
 			buf = _empty(0.45)
-			_noise(buf, 0.0, 0.06, 0.8, 70.0)
-			_tone(buf, 0.0, 0.4, 880.0, 0.35, 11.0)
-			_tone(buf, 0.0, 0.4, 1320.0, 0.25, 13.0)
-			_tone(buf, 0.0, 0.3, 90.0, 0.7, 14.0)
+			for i in 9:
+				var at := 0.45 * (1.0 - pow(1.0 - i / 9.0, 1.6))
+				_noise(buf, at, 0.025, 0.2 + i * 0.05, 120.0)
+				_tone(buf, at, 0.05, 140.0 + i * 12.0, 0.3 + i * 0.03, 60.0)
+		"hit_chariot": # a splintering crush
+			buf = _empty(0.4)
+			_noise(buf, 0.0, 0.25, 0.8, 14.0)
+			_tone(buf, 0.0, 0.3, 110.0, 0.6, 12.0)
+			_glide(buf, 0.0, 0.25, 600.0, 150.0, 0.3, 9.0)
+			_noise(buf, 0.09, 0.06, 0.6, 60.0)
+		"swing_horse": # hooves, then a whinny
+			buf = _empty(0.55)
+			for at: float in [0.0, 0.07, 0.18, 0.25]:
+				_noise(buf, at, 0.02, 0.4, 150.0)
+				_tone(buf, at, 0.07, 260.0, 0.6, 45.0)
+			for i in 6:
+				_glide(buf, 0.28 + i * 0.04, 0.04, 1150.0 - i * 110.0, 800.0 - i * 90.0, 0.3, 3.0)
+		"hit_horse": # a double stamp and a blade
+			buf = _empty(0.4)
+			_noise(buf, 0.0, 0.05, 0.7, 60.0)
+			_tone(buf, 0.0, 0.2, 180.0, 0.7, 20.0)
+			_tone(buf, 0.08, 0.2, 140.0, 0.7, 20.0)
+			_glide(buf, 0.0, 0.22, 2400.0, 500.0, 0.3, 13.0)
+		"swing_cannon": # the arm lets go, the stone whistles over
+			buf = _empty(0.65)
+			_glide(buf, 0.0, 0.15, 90.0, 200.0, 0.6, 8.0)
+			_noise(buf, 0.0, 0.05, 0.4, 50.0)
+			_glide(buf, 0.12, 0.5, 1500.0, 550.0, 0.22, 1.5)
+		"hit_cannon": # an explosion
+			buf = _empty(0.8)
+			_noise(buf, 0.0, 0.55, 0.9, 7.0)
+			_tone(buf, 0.0, 0.7, 55.0, 0.9, 5.0)
+			_glide(buf, 0.0, 0.4, 200.0, 40.0, 0.6, 7.0)
+			_noise(buf, 0.2, 0.4, 0.25, 7.0)
+		"swing_soldier": # one quick thrust
+			buf = _empty(0.1)
+			_noise(buf, 0.0, 0.06, 0.3, 45.0)
+			_glide(buf, 0.0, 0.08, 700.0, 1900.0, 0.4, 20.0)
+		"hit_soldier": # steel home
+			buf = _empty(0.22)
+			_noise(buf, 0.0, 0.03, 0.5, 120.0)
+			_tone(buf, 0.0, 0.2, 1500.0, 0.35, 25.0)
+			_tone(buf, 0.0, 0.2, 2100.0, 0.25, 28.0)
+			_tone(buf, 0.0, 0.15, 160.0, 0.5, 22.0)
 		"fall":
 			buf = _empty(0.6)
 			_glide(buf, 0.0, 0.2, 220.0, 70.0, 0.4, 10.0)
