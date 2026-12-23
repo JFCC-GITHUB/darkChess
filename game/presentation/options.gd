@@ -154,7 +154,7 @@ func _build() -> void:
 	head.add_theme_constant_override("separation", 12)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(Copy.make_icon("sound_options", 3))
-	head.add_child(_label(Copy.text("sound_options"), 48))
+	head.add_child(_label(Copy.text("sound_options"), 56))
 	column.add_child(head)
 
 	var list := VBoxContainer.new()
@@ -168,13 +168,13 @@ func _build() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var marker := _label(">", 32)
+		var marker := _label(">", 40)
 		marker.custom_minimum_size = Vector2(32, 0)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		marker.add_theme_color_override("font_color", Colors.RED)
 		row.add_child(marker)
 		row.add_child(Copy.make_icon(id, 2))
-		var caption := _label(Copy.text(id), 32)
+		var caption := _label(Copy.text(id), 40)
 		caption.custom_minimum_size = Vector2(190, 0)
 		row.add_child(caption)
 		var widget: Control = null
@@ -191,8 +191,8 @@ func _build() -> void:
 			var strip := HBoxContainer.new()
 			strip.add_theme_constant_override("separation", 10)
 			strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			minus = _label("-", 32)
-			plus = _label("+", 32)
+			minus = _label("-", 40)
+			plus = _label("+", 40)
 			widget.custom_minimum_size = Vector2(audio_levels() * (_BLOCK + _GAP), 28)
 			widget.draw.connect(_draw_level.bind(widget, id))
 			strip.add_child(minus)
@@ -221,7 +221,7 @@ func _fill(node: Control) -> void:
 func _label(text: String, size_px: int) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", size_px)
+	Colors.set_text_size(label, size_px)
 	label.add_theme_color_override("font_color", Colors.INK)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

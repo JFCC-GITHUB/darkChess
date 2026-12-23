@@ -10,6 +10,7 @@ const VIEW_COLS := 8
 const VIEW_ROWS := 4
 const SQUARES := VIEW_COLS * VIEW_ROWS
 const Art = preload("res://presentation/stack_art.gd")
+const Look = preload("res://presentation/theme.gd")
 ## Mark colours bright enough to stand out on wood.
 const _SELECTED := Color("ffe14a")
 const _STEP := Color("3ee07a")
@@ -327,11 +328,12 @@ func _draw_man(canvas: CanvasItem, piece: Dictionary, at: Vector2, pixel: int, s
 	var font := _font()
 	if font == null or glyph.is_empty():
 		return
-	var font_size := 12 * (pixel + 1) # the pixel font is crisp in steps of 12
+	var font_size := Look.crisp(32.0 * pixel * 0.56)
 	var baseline := center.y - 2.0 * pixel - font.get_height(font_size) * 0.5 + font.get_ascent(font_size)
 	var from := Vector2(top_left.x, roundf(baseline))
-	canvas.draw_string(font, from + Vector2(0, 2), glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(1, 0.95, 0.8, 0.7)) # carved edge
-	canvas.draw_string(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color("b3261e") if red else Color("1c140c"))
+	# A light halo lifts the ink off the rings of the wood.
+	canvas.draw_string_outline(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, maxi(4, pixel * 3), Color(1, 0.96, 0.85))
+	canvas.draw_string(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color("8f130c") if red else Color("140d06"))
 
 
 ## Square cells with room for the frame; `pixel` is the chessman's whole-number scale.

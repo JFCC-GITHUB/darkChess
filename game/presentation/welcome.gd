@@ -132,7 +132,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = Copy.text("title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 72)
+	Colors.set_text_size(title, 84)
 	title.add_theme_color_override("font_color", Colors.RED)
 	title.add_theme_color_override("font_outline_color", Color("2a0a0a"))
 	title.add_theme_constant_override("outline_size", 16)
@@ -148,7 +148,7 @@ func _build() -> void:
 	var credit := Label.new()
 	credit.text = "v%s\nJFCC" % ProjectSettings.get_setting("application/config/version", "")
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	credit.add_theme_font_size_override("font_size", 20)
+	Colors.set_text_size(credit, 28)
 	credit.add_theme_color_override("font_color", Colors.INK)
 	credit.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	credit.layout_mode = 1
@@ -185,19 +185,19 @@ func _show_list() -> void:
 		marker.text = ">"
 		marker.custom_minimum_size = Vector2(36, 0)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		marker.add_theme_font_size_override("font_size", 36)
+		Colors.set_text_size(marker, 44)
 		marker.add_theme_color_override("font_color", Colors.RED)
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(marker)
 		if _CHOICES.has(name):
 			_choice_labels[name] = []
 			for id in _CHOICES[name]:
-				var choice := _row_label(Copy.text("%s_%s" % [name, id]), 28)
+				var choice := _row_label(Copy.text("%s_%s" % [name, id]), 36)
 				row.add_child(choice)
 				_choice_labels[name].append(choice)
 		else:
 			row.add_child(Copy.make_icon(name, 2))
-			row.add_child(_row_label(Copy.text(name), 36))
+			row.add_child(_row_label(Copy.text(name), 44))
 		_list_box.add_child(row)
 		_rows.append(row)
 		_markers.append(marker)
@@ -208,7 +208,7 @@ func _show_list() -> void:
 func _row_label(text: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	Colors.set_text_size(label, font_size)
 	label.add_theme_color_override("font_color", Colors.INK)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
