@@ -6,7 +6,7 @@ const AiLevels = preload("res://engine/ai_levels.gd")
 const BoardViewScript = preload("res://presentation/board_view.gd")
 const SanguoBoardScript = preload("res://presentation/sanguo_board_view.gd")
 ## Panel height under the board in a tall window, in the 720 x 1280 design space.
-const PORTRAIT_PANEL := 440.0
+const PORTRAIT_PANEL := 510.0
 const HudScript = preload("res://presentation/hud.gd")
 const WelcomeScript = preload("res://presentation/welcome.gd")
 const FightScript = preload("res://presentation/fights.gd")
@@ -130,6 +130,7 @@ func _apply_layout() -> void:
 	var design := Vector2i(720, 1280) if portrait else Vector2i(1280, 720)
 	if window.content_scale_size != design:
 		window.content_scale_size = design
+	Colors.scale = minf(window.size.x / float(design.x), window.size.y / float(design.y))
 	for node in [classic_board, sanguo_board]:
 		node.portrait = portrait
 	hud.set_portrait(portrait)
@@ -144,6 +145,7 @@ func _apply_layout() -> void:
 	if portrait:
 		hud.anchor_top = 1.0
 		hud.offset_top = -PORTRAIT_PANEL
+	Colors.resize_text(self)
 
 
 func _board_for(view: String) -> Control:
@@ -171,7 +173,7 @@ func _make_chain_banner() -> Label:
 	label.anchor_right = 0.375
 	label.offset_top = 8
 	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	label.add_theme_font_size_override("font_size", 48)
+	Colors.set_text_size(label, 48)
 	label.add_theme_color_override("font_color", Colors.RED)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Colors.CREAM

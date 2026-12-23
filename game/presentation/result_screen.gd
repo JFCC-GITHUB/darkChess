@@ -173,7 +173,7 @@ func _build() -> void:
 	head.add_theme_constant_override("separation", 12)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head_icon = Copy.make_icon("draw", 4)
-	_head_label = _label("", 64)
+	_head_label = _label("", 72)
 	head.add_child(_head_icon)
 	head.add_child(_head_label)
 	column.add_child(head)
@@ -182,7 +182,7 @@ func _build() -> void:
 	info.add_theme_constant_override("separation", 6)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in 4:
-		var line := _label("", 28)
+		var line := _label("", 36)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		info.add_child(line)
 		_lines.append(line)
@@ -197,13 +197,13 @@ func _build() -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 12)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var marker := _label(">", 32)
+		var marker := _label(">", 40)
 		marker.custom_minimum_size = Vector2(32, 0)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		marker.add_theme_color_override("font_color", Colors.RED)
 		row.add_child(marker)
 		row.add_child(Copy.make_icon(id, 2))
-		row.add_child(_label(Copy.text(id), 32))
+		row.add_child(_label(Copy.text(id), 40))
 		list.add_child(row)
 		_rows.append(row)
 		_markers.append(marker)
@@ -219,7 +219,7 @@ func _fill(node: Control) -> void:
 func _label(text: String, size_px: int) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", size_px)
+	Colors.set_text_size(label, size_px)
 	label.add_theme_color_override("font_color", Colors.INK)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

@@ -524,7 +524,9 @@ func _draw_glyph(u: float) -> void:
 	if font == null or _glyph.is_empty():
 		return
 	var at := _to.lerp(_tray, u)
-	var box := Rect2((at - Vector2(24, 24)).round(), Vector2(48, 48))
+	var box := Rect2((at - Vector2(32, 32)).round(), Vector2(64, 64))
 	draw_rect(box, Color(Palette.CREAM, 0.95))
 	draw_rect(box, _ink, false, 3.0)
-	draw_string(font, Vector2(box.position.x, box.position.y + 36), _glyph, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 36, _ink)
+	var font_size := Palette.crisp(44)
+	var baseline := box.position.y + (box.size.y - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
+	draw_string(font, Vector2(box.position.x, baseline), _glyph, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, _ink)

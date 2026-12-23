@@ -299,6 +299,8 @@ func run() -> Dictionary:
 	_view_choice(h, main, tree)
 	_portrait(h, main, tree)
 	_keyboard(h, main)
+	_text_sizes(h, main)
+	_phone_fit(h, main, tree)
 	main._on_new_match()
 	h.ok(main.welcome.is_open(), "new match returns")
 	h.ok(main.state.is_empty(), "pieces cleared")
@@ -497,4 +499,54 @@ func _key(code: Key) -> InputEventKey:
 	event.keycode = code
 	event.pressed = true
 	return event
+
+
+
+# Every piece of text has a size on the 12-dot grid, whatever the screen's scale.
+func _text_sizes(h, main) -> void:
+	var Look = load("res://presentation/theme.gd")
+	for scale: float in [1.0, 1.417, 1.625, 2.0, 3.0]:
+		Look.scale = scale
+		for size in range(20, 90):
+			var pixels: float = Look.crisp(size) * scale
+			h.ok(absf(pixels - 12.0 * roundf(pixels / 12.0)) <= scale * 0.5 + 0.01, "crisp %d at %s" % [size, scale])
+	Look.scale = 1.0
+	var bare: Array = []
+	for node in main.find_children("*", "Control", true, false):
+		if (node is Label or node is Button) and not node.has_meta("text_size"):
+			bare.append(node.get_path())
+	h.eq(bare.slice(0, 3), [], "no label or button keeps the small default size")
+
+# At an iPhone's real pixels, with the fullest panel a game can have, nothing runs off the screen.
+func _phone_fit(h, main, tree: SceneTree) -> void:
+	var window: Window = tree.root
+	var min_size := window.min_size
+	window.min_size = Vector2i.ZERO
+	var taken: Array = []
+	for i in 15:
+		taken.append("兵")
+	# 390 x 844 points at 3x both ways, each way again under Safari's bars, and the desktop window.
+	for size: Vector2i in [Vector2i(1170, 2532), Vector2i(1170, 1992), Vector2i(2532, 1170), Vector2i(2532, 1020), Vector2i(1280, 720)]:
+		window.size = size
+		main._apply_layout()
+		main._begin({"seed": 5, "mode": "pvc", "ai_difficulty": "standard"})
+		main.state["chain"] = 0 # the stop button too
+		main.state["turn"] = "red"
+		main.hud.show_match(main.state, "".join(taken), "".join(taken))
+		await_layout(tree)
+		await_layout(tree)
+		main.hud.show_keys(true)
+		await_layout(tree)
+		var need: Vector2 = main.hud._columns.get_combined_minimum_size()
+		var room: Vector2 = main.hud.size - Vector2(32, 32) # the columns container grows past it
+		h.ok(need.y <= room.y + 0.5 and need.x <= room.x + 0.5, "panel fits %s: %s in %s" % [size, need, room])
+		var design: Vector2 = main.size
+		for overlay in [main.welcome, main.options, main.result_screen, main.stats_screen]:
+			for box in overlay.find_children("*", "VBoxContainer", true, false):
+				var least: Vector2 = box.get_combined_minimum_size()
+				h.ok(least.x <= design.x and least.y <= design.y, "%s fits %s: %s in %s" % [overlay.get_script().resource_path.get_file(), size, least, design])
+		main._on_new_match()
+	window.size = Vector2i(1280, 720)
+	main._apply_layout()
+	window.min_size = min_size
 

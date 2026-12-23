@@ -187,7 +187,7 @@ func _build() -> void:
 	head.add_theme_constant_override("separation", 12)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(Copy.make_icon("stats", 3))
-	head.add_child(_label(Copy.text("stats"), 48))
+	head.add_child(_label(Copy.text("stats"), 56))
 	column.add_child(head)
 
 	var grid := GridContainer.new()
@@ -196,26 +196,26 @@ func _build() -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(grid)
-	grid.add_child(_label("", 24))
+	grid.add_child(_label("", 32))
 	for id in _HEADS:
-		grid.add_child(_label(Copy.text(id), 24))
+		grid.add_child(_label(Copy.text(id), 32))
 	var names: Array = ["overall"]
 	names.append_array(_LEVELS)
 	for id in names:
-		var row: Array = [_label(Copy.text(id), 24)]
+		var row: Array = [_label(Copy.text(id), 32)]
 		grid.add_child(row[0])
 		for i in _HEADS.size():
-			var cell := _label("", 24)
+			var cell := _label("", 32)
 			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			grid.add_child(cell)
 			row.append(cell)
 		_cells.append(row)
 
-	_pvp_label = _label("", 24)
+	_pvp_label = _label("", 32)
 	_pvp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_pvp_label)
 
-	_prompt = _label(Copy.text("confirm_reset"), 32)
+	_prompt = _label(Copy.text("confirm_reset"), 40)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.add_theme_color_override("font_color", Colors.RED)
 	column.add_child(_prompt)
@@ -230,13 +230,13 @@ func _build() -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 12)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var marker := _label(">", 32)
+		var marker := _label(">", 40)
 		marker.custom_minimum_size = Vector2(32, 0)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		marker.add_theme_color_override("font_color", Colors.RED)
 		row.add_child(marker)
 		row.add_child(Copy.make_icon(id, 2))
-		row.add_child(_label(Copy.text(id), 32))
+		row.add_child(_label(Copy.text(id), 40))
 		list.add_child(row)
 		_rows[id] = row
 		_markers[id] = marker
@@ -251,7 +251,7 @@ func _fill(node: Control) -> void:
 func _label(text: String, size_px: int) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", size_px)
+	Colors.set_text_size(label, size_px)
 	label.add_theme_color_override("font_color", Colors.INK)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

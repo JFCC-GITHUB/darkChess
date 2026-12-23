@@ -88,7 +88,7 @@ func draw_shards(canvas: CanvasItem, piece: Dictionary, at: Vector2, age: float,
 
 func geometry() -> Dictionary:
 	var cell_w := floorf(minf((size.x - 40.0) / cols(), 170.0))
-	var cell_h := floorf(minf(cell_w * 0.7, (size.y - (260.0 if portrait else 190.0)) / rows()))
+	var cell_h := floorf(minf(cell_w * 0.7, (size.y - (260.0 if portrait and size.y >= 900.0 else 190.0)) / rows()))
 	var origin := Vector2(roundf((size.x - cols() * cell_w) * 0.5), size.y - rows() * cell_h - 40.0)
 	return {"cw": cell_w, "ch": cell_h, "origin": origin, "sc": sprite_scale(cell_w, cell_h)}
 
@@ -229,7 +229,7 @@ func _draw_pieces(g: Dictionary) -> void:
 	var ch: float = g["ch"]
 	var sc: float = g["sc"]
 	var font := _font()
-	var plate := clampf(cw * 0.26, 26.0, 40.0)
+	var plate := clampf(cw * 0.32, 34.0, 52.0)
 	for row in rows(): # back to front
 		for col in cols():
 			var index := index_for_cell(col, row)
@@ -261,9 +261,11 @@ func _draw_pieces(g: Dictionary) -> void:
 			_plate.border_color = _GOLD if piece["type"] == "general" else _RIMS[side]
 			draw_style_box(_plate, box)
 			var glyphs: Dictionary = _RED_GLYPH if side == "red" else _BLACK_GLYPH
-			var font_size := int(plate * 0.72)
+			var font_size := Palette.crisp(plate * 0.78)
 			var baseline := box.position.y + (plate - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
-			draw_string(font, Vector2(box.position.x, baseline), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Palette.FACE)
+			var dot := maxf(1.0, roundf(font_size / 12.0))
+			draw_string(font, Vector2(box.position.x + dot, baseline + dot), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Color(0, 0, 0, 0.7))
+			draw_string(font, Vector2(box.position.x, baseline), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Color.WHITE)
 
 
 ## A puff of pixel smoke that spreads and thins.
