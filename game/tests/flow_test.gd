@@ -26,12 +26,12 @@ func run() -> Dictionary:
 	h.ok(main.welcome.size.x > 100.0 and main.welcome.size.y > 100.0, "title covers the window")
 	h.ok(not main.board.visible, "board hidden")
 	h.ok(not main.hud.visible, "hud hidden")
-	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "rules", "view", "stats", "sound_options"]), "title row ids")
+	h.eq(main.welcome._rows_for_list(), PackedStringArray(["two_players", "computer", "rules", "view", "three_way", "stats", "sound_options"]), "title row ids")
 	h.eq([Copy.text("two_players"), Copy.text("computer")], ["兩人對弈", "對電腦"], "title rows")
 	h.eq(main.welcome._STRENGTH_ROWS.size(), 6, "five levels plus back")
 	h.eq([Copy.text("beginner"), Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("master"), Copy.text("back")],
 		["入門", "休閒", "標準", "挑戰", "大師", "返回"], "strength rows")
-	h.eq(Copy.PHRASES.size(), 63, "63 phrases")
+	h.eq(Copy.PHRASES.size(), 73, "73 phrases")
 	for id in Copy.PHRASES:
 		if id != "title":
 			h.ok(Copy.icon_ids().has(id), "icon for phrase " + id)
@@ -41,14 +41,14 @@ func run() -> Dictionary:
 		h.eq(m.length(), 256, "mask size " + id)
 		h.ok(not seen.has(m), "distinct mask " + id)
 		seen[m] = true
-	h.eq(Copy.icon_ids().size(), 62, "62 icons")
+	h.eq(Copy.icon_ids().size(), 72, "72 icons")
 	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
-	for i in 6:
+	for i in 7:
 		main.welcome._on_key(KEY_DOWN)
-	h.eq(main.welcome._index, 5, "down stops")
-	for i in 4:
+	h.eq(main.welcome._index, 6, "down stops")
+	for i in 5:
 		main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 1, "up to computer")
 	main.welcome._on_key(KEY_ENTER)
@@ -299,6 +299,7 @@ func run() -> Dictionary:
 	_view_choice(h, main, tree)
 	_portrait(h, main, tree)
 	_keyboard(h, main)
+	_three_way(h, main, tree)
 	_text_sizes(h, main)
 	_phone_fit(h, main, tree)
 	main._on_new_match()
@@ -352,7 +353,7 @@ func _finish_flow(h, main) -> void:
 	main._on_new_match()
 	h.eq(main.stats["pvp"]["games"], 1, "leaving the title keeps it")
 	main.welcome.open_title()
-	main.welcome._index = 4
+	main.welcome._index = 5
 	main.welcome._confirm()
 	h.ok(main.stats_screen.is_open(), "stats from title")
 	main.stats_screen.on_key(KEY_ESCAPE)
@@ -421,7 +422,7 @@ func _sanguo_board(h, main) -> void:
 	h.eq(board._index_at(Vector2(5, 5)), -1, "the sky is not a square")
 	for name in board.art.meta:
 		h.ok(board.art.texture(name) != null, "atlas " + name)
-	for side in ["red", "black"]:
+	for side in ["red", "black", "green"]:
 		for type in ["general", "advisor", "elephant", "chariot", "horse", "cannon", "soldier"]:
 			h.ok(board.art.meta.has("%s_%s" % [side, type]), "baked %s %s" % [side, type])
 
@@ -493,6 +494,102 @@ func _keyboard(h, main) -> void:
 		h.eq(main.state["history"].size(), 0, view + " Z undoes")
 		main._unhandled_input(_key(KEY_N))
 		h.ok(main.welcome.is_open(), view + " N returns to the title")
+
+# 三方混戰: its own page, both boards both ways up, two computers in a row, undo, resigning and no stats.
+func _three_way(h, main, tree: SceneTree) -> void:
+	var welcome = main.welcome
+	main._on_new_match()
+	welcome.rules = "standard"
+	welcome._index = 4
+	welcome._on_key(KEY_ENTER)
+	h.eq([welcome._list, welcome.three, welcome._title.text], ["three", true, "三方混戰"], "the button opens a page of its own")
+	h.ok(main.state.is_empty(), "opening the page deals nothing")
+	welcome._index = 2
+	welcome._on_key(KEY_RIGHT)
+	h.eq([welcome.three_rules, welcome.rules], ["chain", "standard"], "its rules are its own")
+	welcome._index = 1
+	welcome._on_key(KEY_ENTER)
+	h.eq([welcome._list, welcome.three], ["strength", true], "levels, still three-way")
+	welcome._on_key(KEY_ESCAPE)
+	h.eq(welcome._list, "three", "back to the three-way page")
+	welcome._on_key(KEY_ESCAPE)
+	h.eq([welcome._list, welcome.three, welcome._title.text], ["title", false, "暗棋"], "back to the title")
+	welcome._index = 0
+	welcome._on_key(KEY_ENTER)
+	h.eq([main.state["board"].size(), main.state["rules"]], [32, "standard"], "two players still get 4 x 8")
+
+	var window: Window = tree.root
+	var min_size := window.min_size
+	window.min_size = Vector2i.ZERO
+	for view in ["sanguo", "classic"]:
+		welcome.view = view
+		for size: Vector2i in [Vector2i(1280, 720), Vector2i(2532, 1020), Vector2i(1170, 2532), Vector2i(1170, 1992)]:
+			window.size = size
+			main._apply_layout()
+			main._begin({"seed": 5, "mode": "pvc", "ai_difficulty": "beginner", "three": true})
+			await_layout(tree)
+			var board = main.board
+			var tall := size.y > size.x
+			h.eq([board.cols(), board.rows()], [6, 8] if tall else [8, 6], "%s 6 x 8 at %s" % [view, size])
+			var missed: Array = []
+			for i in 48:
+				var at: Vector2 = board.square_center(i)
+				if board._index_at(at) != i or not Rect2(Vector2.ZERO, board.size).has_point(at):
+					missed.append(i)
+			h.eq(missed, [], "%s squares tappable at %s" % [view, size])
+			# The fullest panel: 45 pieces taken, the stop button and the key list.
+			main.state["first_player_color"] = "red"
+			main.state["turn"] = "red"
+			main.state["chain"] = 0
+			main.hud.show_match(main.state, "兵".repeat(15), "卒".repeat(15), "勇".repeat(15))
+			await_layout(tree)
+			await_layout(tree)
+			main.hud.show_keys(true)
+			await_layout(tree)
+			var need: Vector2 = main.hud._columns.get_combined_minimum_size()
+			var room: Vector2 = main.hud.size - Vector2(32, 32)
+			h.ok(need.y <= room.y + 0.5 and need.x <= room.x + 0.5, "three-way panel fits %s: %s in %s" % [size, need, room])
+			main._on_new_match()
+			welcome._open_list("three")
+			await_layout(tree)
+			var least: Vector2 = welcome._panel.get_combined_minimum_size()
+			h.ok(least.x <= main.size.x and least.y <= main.size.y, "three-way page fits %s: %s" % [size, least])
+			welcome.open_title()
+			await_layout(tree)
+			least = welcome._panel.get_combined_minimum_size()
+			h.ok(least.x <= main.size.x and least.y <= main.size.y, "title fits %s: %s" % [size, least])
+	window.size = Vector2i(1280, 720)
+	main._apply_layout()
+	window.min_size = min_size
+
+	main.stats = main.Stats.empty()
+	main._begin({"seed": 5, "mode": "pvc", "ai_difficulty": "beginner", "three": true})
+	h.ok(main.hud._green_tray_label.get_parent().visible, "a third tray")
+	main._on_square(0)
+	var human: String = main.state["first_player_color"]
+	for i in 2:
+		h.ok(main.waiting_ai, "computer %d is asked" % (i + 1))
+		main._cancel_worker()
+		main._commit(main.Ai.choose_ai_move(main.state), true)
+		main.fights._complete() if main.fights.playing else null
+	h.eq([main.state["turn"], main.waiting_ai], [human, false], "then the player again")
+	main._on_undo()
+	h.eq(main.state["history"].size(), 0, "undo goes back to the player's own turn")
+	main._on_square(0)
+	main._cancel_worker()
+	main._on_resign()
+	h.eq([main.state["status"], main.hud._colors_label_2.text], ["in_progress", "你已出局，觀戰中"], "the computers play on")
+	h.ok(main.waiting_ai, "without waiting for the player")
+	main._cancel_worker()
+	main.state = main.Match.resign(main.state, main.state["turn"])
+	main._maybe_finish()
+	h.ok(main.result_screen.is_open(), "the last one left ends it")
+	h.eq(main.result_screen.headline(), "你輸了", "the player lost")
+	h.eq(main.stats, main.Stats.empty(), "the two-sided record is untouched")
+	main._on_new_match()
+	h.eq(welcome.three, false, "a new match starts at the title")
+	main._begin({"seed": 5, "mode": "pvp"})
+	h.ok(not main.hud._green_tray_label.get_parent().visible, "no third tray for two")
 
 func _key(code: Key) -> InputEventKey:
 	var event := InputEventKey.new()

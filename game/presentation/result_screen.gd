@@ -46,7 +46,12 @@ func open(summary: Dictionary, human_color: String) -> void:
 	_lines[0].text = "%s  %d" % [Copy.text("moves"), int(summary.get("moves", 0))]
 	_lines[1].text = "%s  %d" % [Copy.text("tray_red"), int(summary.get("captured_red", 0))]
 	_lines[2].text = "%s  %d" % [Copy.text("tray_black"), int(summary.get("captured_black", 0))]
-	_lines[3].text = Copy.text(reason_id) if reason_id != "" else ""
+	var three: bool = summary.get("three", false)
+	_lines[3].visible = three
+	_lines[3].text = "%s  %d" % [Copy.text("tray_green"), int(summary.get("captured_green", 0))]
+	_lines[4].text = Copy.text(reason_id) if reason_id != "" else ""
+	if three and _headline_id == "you_lose": # which of the two computers won
+		_lines[4].text = Copy.text("win_" + str(summary["winner"]))
 	_index = 0
 	_blink_on = true
 	_paint_markers()
@@ -83,7 +88,8 @@ func headline() -> String:
 func line_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for line in _lines:
-		out.append(line.text)
+		if line.visible:
+			out.append(line.text)
 	return out
 
 
@@ -94,7 +100,7 @@ static func headline_id(summary: Dictionary, human_color: String) -> String:
 	var winner := str(summary.get("winner", ""))
 	if str(summary.get("mode", "")) == "pvc" and human_color != "":
 		return "you_win" if winner == human_color else "you_lose"
-	return "win_black" if winner == "black" else "win_red"
+	return "win_" + winner
 
 
 static func reason_phrase(summary: Dictionary) -> String:
@@ -103,6 +109,8 @@ static func reason_phrase(summary: Dictionary) -> String:
 			return "resign"
 		"capture-out":
 			return "reason_capture"
+		"last-standing":
+			return "reason_last"
 		"no-moves":
 			return "reason_no_moves"
 		"quiet-ply-limit":
@@ -181,7 +189,7 @@ func _build() -> void:
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 6)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in 4:
+	for i in 5:
 		var line := _label("", 36)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		info.add_child(line)

@@ -15,6 +15,14 @@
 		"px": 12.5,
 		"py": 47.9293362934481
 	},
+	"banner_green": {
+		"angles": 1,
+		"fh": 57,
+		"fw": 25,
+		"poses": 3,
+		"px": 12.5,
+		"py": 47.9293362934481
+	},
 	"banner_red": {
 		"angles": 1,
 		"fh": 57,
@@ -102,6 +110,62 @@
 		"poses": 1,
 		"px": 35.5,
 		"py": 69.1452212706577
+	},
+	"green_advisor": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 37.5721239031346
+	},
+	"green_cannon": {
+		"angles": 16,
+		"fh": 54,
+		"fw": 39,
+		"poses": 3,
+		"px": 19.5,
+		"py": 40.4298230256423
+	},
+	"green_chariot": {
+		"angles": 16,
+		"fh": 47,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 36.643761074075
+	},
+	"green_elephant": {
+		"angles": 16,
+		"fh": 46,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 35.643761074075
+	},
+	"green_general": {
+		"angles": 16,
+		"fh": 57,
+		"fw": 29,
+		"poses": 3,
+		"px": 14.5,
+		"py": 46.643761074075
+	},
+	"green_horse": {
+		"angles": 16,
+		"fh": 51,
+		"fw": 31,
+		"poses": 3,
+		"px": 15.5,
+		"py": 40.0009734643885
+	},
+	"green_soldier": {
+		"angles": 16,
+		"fh": 38,
+		"fw": 23,
+		"poses": 3,
+		"px": 11.5,
+		"py": 29.5721239031346
 	},
 	"pine": {
 		"angles": 8,

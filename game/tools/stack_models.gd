@@ -8,9 +8,10 @@ const RANKS := ["general", "advisor", "elephant", "chariot", "horse", "cannon", 
 const TEAM := {
 	"red": ["c23840", "7a1d28", "f2e3d0", "f0c39a", "f2c230", "aab4bd", "14141f", "ffffff", "7a4a2a", "8a5636"],
 	"black": ["39405e", "1e2236", "8fd0ff", "f0c39a", "cfd6ea", "8d99ab", "0c0c14", "ffffff", "5a3a2a", "4a4258"],
+	"green": ["2f8a4c", "17492c", "f4efc2", "f0c39a", "e0b84a", "a3b4a8", "0c1410", "ffffff", "6a4a28", "6e5a34"],
 }
 const PROPS := ["gate", "willow", "pine", "bamboo"] # scenery never turns
-const MOVING := ["banner_red", "banner_black", "brazier"] # scenery with a second and third frame
+const MOVING := ["banner_red", "banner_black", "banner_green", "brazier"] # scenery with a second and third frame
 
 static func _model(w: int, l: int, h: int, colors: Array) -> StackModel:
 	var m := StackModel.new(w, l, h)
@@ -263,6 +264,7 @@ static func prop(name: String, pose: int = 0) -> StackModel:
 		"willow": return _willow()
 		"banner_red": return _banner(TEAM["red"], pose)
 		"banner_black": return _banner(TEAM["black"], pose)
+		"banner_green": return _banner(TEAM["green"], pose)
 		"brazier": return _brazier(pose)
 		"bamboo":
 			var m := _model(23, 17, 54, ["5f9a3f", "a9c95a", "3f7a3a", "6fae48"])

@@ -4,6 +4,16 @@ extends RefCounted
 ## Presentation only: nothing here is stored in the match dictionary or board string.
 
 const Colors = preload("res://presentation/theme.gd")
+const Types = preload("res://engine/types.gd")
+const Match = preload("res://engine/match.gd")
+
+## What is written on the pieces, for every side. Change a character here and nowhere else;
+## no character may appear twice.
+const GLYPHS := {
+	"red": {"general": "帥", "advisor": "仕", "elephant": "相", "chariot": "俥", "horse": "傌", "cannon": "炮", "soldier": "兵"},
+	"black": {"general": "將", "advisor": "士", "elephant": "象", "chariot": "車", "horse": "馬", "cannon": "包", "soldier": "卒"},
+	"green": {"general": "王", "advisor": "侍", "elephant": "丞", "chariot": "軒", "horse": "騎", "cannon": "拋", "soldier": "勇"},
+}
 
 const PHRASES := {
 	"title": "暗棋",
@@ -15,21 +25,30 @@ const PHRASES := {
 	"challenging": "挑戰",
 	"master": "大師",
 	"back": "返回",
+	"three_way": "三方混戰",
+	"three_help": "紅、黑、綠各 16 子，棋盤 6×8\n留到最後的一方獲勝",
+	"three_players": "三人對弈",
+	"three_computer": "一人對兩家電腦",
 	"turn_none": "回合：尚未分邊",
 	"turn_red": "回合：紅方",
 	"turn_black": "回合：黑方",
+	"turn_green": "回合：綠方",
 	"sides_pvp": "紅方對黑方",
 	"you_none": "你：尚未分邊",
 	"opponent_none": "對手：尚未分邊",
 	"you_red": "你：紅方",
 	"you_black": "你：黑方",
+	"you_green": "你：綠方",
+	"you_out": "你已出局，觀戰中",
 	"opponent_red": "對手：紅方",
 	"opponent_black": "對手：黑方",
 	"tray_red": "紅方吃子",
 	"tray_black": "黑方吃子",
+	"tray_green": "綠方吃子",
 	"quiet": "未吃子步數",
 	"win_red": "紅方勝",
 	"win_black": "黑方勝",
+	"win_green": "綠方勝",
 	"draw": "和棋",
 	"undo": "悔棋",
 	"resign": "認輸",
@@ -46,6 +65,7 @@ const PHRASES := {
 	"moves": "步數",
 	"reason_capture": "對方棋子全被吃光",
 	"reason_no_moves": "對方無棋可走",
+	"reason_last": "其他兩方都已出局",
 	"reason_draw": "未吃子步數已達上限",
 	"view_board": "看棋盤",
 	"stats": "戰績",
@@ -71,7 +91,7 @@ const PHRASES := {
 	"keys_help": "方向鍵移動　Enter 選取\nZ 悔棋　X 停手　N 新局\nR 認輸　O 聲音　K 略過",
 }
 
-## 8x8 shapes, doubled to 16x16. x = the icon tint, i = ink, r = red, k = black, b = blue-gray.
+## 8x8 shapes, doubled to 16x16. x = the icon tint, i = ink, r = red, k = black, g = green, b = blue-gray.
 const _SHAPES := {
 	"flag": ["xxxx....", "xxxxx...", "xxxx....", "x.......", "x.......", "x.......", "x.......", "xxx....."],
 	"person": ["..xxxx..", "..xxxx..", "..xxxx..", "...xx...", ".xxxxxx.", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"],
@@ -86,6 +106,7 @@ const _SHAPES := {
 	"plus": ["...xx...", "...xx...", "...xx...", "xxxxxxxx", "xxxxxxxx", "...xx...", "...xx...", "...xx..."],
 	"skip": ["x..x....", "xx.xx...", "xxxxxx..", "xxxxxxx.", "xxxxxx..", "xx.xx...", "x..x....", "........"],
 	"pair": [".r....k.", "rrr..kkk", ".r....k.", "rrr..kkk", "rrr..kkk", "r.r..k.k", "r.r..k.k", "........"],
+	"trio": ["...gg...", "..gggg..", "...gg...", "........", ".rr..kk.", "rrrrkkkk", ".rr..kk.", "........"],
 	"halves": ["rrr..kkk", "rrr..kkk", "rrr..kkk", "rrr..kkk", "rrr..kkk", "rrr..kkk", "rr....kk", "........"],
 	"monitor": ["bbbbbbbb", "biiiiiib", "biiiiiib", "biiiiiib", "bbbbbbbb", "...bb...", "..bbbb..", "bbbbbbbb"],
 	"smile": ["..xxxx..", ".x....x.", "x.x..x.x", "x......x", "x.x..x.x", "x..xx..x", ".x....x.", "..xxxx.."],
@@ -111,21 +132,30 @@ const _ICONS := {
 	"challenging": ["star", "r"],
 	"master": ["twin_star", "r"],
 	"back": ["back", "i"],
+	"three_way": ["trio", ""],
+	"three_help": ["flag", "g"],
+	"three_players": ["person", "g"],
+	"three_computer": ["rival", "g"],
 	"turn_none": ["flag", "b"],
 	"turn_red": ["flag", "r"],
 	"turn_black": ["flag", "k"],
+	"turn_green": ["twin_star", "g"],
 	"sides_pvp": ["halves", ""],
 	"you_none": ["person", "b"],
 	"opponent_none": ["rival", "b"],
 	"you_red": ["person", "r"],
 	"you_black": ["person", "k"],
+	"you_green": ["smile", "g"],
+	"you_out": ["cross", "g"],
 	"opponent_red": ["rival", "r"],
 	"opponent_black": ["rival", "k"],
 	"tray_red": ["tray", "r"],
 	"tray_black": ["tray", "k"],
+	"tray_green": ["tray", "g"],
 	"quiet": ["hourglass", "b"],
 	"win_red": ["crown", "r"],
 	"win_black": ["crown", "k"],
+	"win_green": ["crown", "g"],
 	"draw": ["equals", "b"],
 	"undo": ["undo", "i"],
 	"resign": ["cross", "r"],
@@ -142,6 +172,7 @@ const _ICONS := {
 	"moves": ["steps", "i"],
 	"reason_capture": ["tray", "i"],
 	"reason_no_moves": ["hourglass", "r"],
+	"reason_last": ["star", "g"],
 	"reason_draw": ["equals", "r"],
 	"view_board": ["smile", "i"],
 	"stats": ["bars", "r"],
@@ -184,11 +215,18 @@ static func turn_id(turn: String) -> String:
 		return "turn_red"
 	if turn == "black":
 		return "turn_black"
+	if turn == "green":
+		return "turn_green"
 	return "turn_none"
 
 
 ## Display map: side line phrase ids for a match state (one for pvp, two for pvc).
 static func side_ids(state: Dictionary) -> PackedStringArray:
+	if Types.is_three(state):
+		var you := str(state["first_player_color"])
+		if state["mode"] == "pvp" or you == "":
+			return PackedStringArray(["three_way"] if state["mode"] == "pvp" else ["three_way", "you_none"])
+		return PackedStringArray(["three_way", "you_" + you if Match.alive_sides(state).has(you) else "you_out"])
 	if str(state.get("mode", "")) == "pvc":
 		var first := str(state.get("first_player_color", ""))
 		if first == "red":
@@ -203,7 +241,7 @@ static func side_ids(state: Dictionary) -> PackedStringArray:
 static func result_id(state: Dictionary) -> String:
 	var status := str(state.get("status", "in_progress"))
 	if status == "won":
-		return "win_black" if str(state.get("winner", "")) == "black" else "win_red"
+		return "win_" + str(state.get("winner", "red"))
 	if status == "draw":
 		return "draw"
 	return ""
@@ -238,6 +276,8 @@ static func _color(ch: String) -> Color:
 			return Colors.RED
 		"k":
 			return Colors.BLACK
+		"g":
+			return Colors.GREEN
 		"b":
 			return Colors.HIDDEN
 	return Color(0, 0, 0, 0)

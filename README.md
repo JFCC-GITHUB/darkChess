@@ -43,6 +43,16 @@ The start screen offers three rule sets (the default, 標準, is the rules above
   face-down piece. An enemy it can beat is captured and the chain may go on; an enemy it cannot beat removes the
   attacker and stays face-up; your own piece is only revealed, and the turn ends.
 
+### Three-way battle (三方混戰)
+
+The 三方混戰 row on the title screen opens a menu of its own: three players on one device, or one player against two computers, with the same three rule sets.
+
+- The board is 6 × 8 with 16 red, 16 black and 16 green pieces. Green's characters are 王 (general), 侍 (advisor), 丞 (elephant), 軒 (chariot), 騎 (horse), 拋 (cannon) and 勇 (soldier).
+- The first piece flipped gives the first player's color; play then goes red, black, green. Any side can capture either of the others.
+- A side with no pieces is out, and the last side left wins. While three sides remain, one that cannot move is skipped; with two left, it loses.
+- A side that resigns is out, its pieces stay on the board and the others play on. 150 moves in a row without a capture or a flip is a draw.
+- Three-way matches are not counted in the statistics.
+
 The full rules and the reasoning behind them are in
 [`specs/001-banqi-combat-game/spec.md`](specs/001-banqi-combat-game/spec.md).
 
