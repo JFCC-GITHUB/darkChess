@@ -14,10 +14,11 @@ const Palette = preload("res://presentation/theme.gd")
 
 const _FAST_SEC := 0.12
 const _FLASH_SEC := 0.25
-## The attacker's colours: warm for red, cold for black, and different in lightness too.
+## The attacker's colours: warm for red, cold for black, leaf green for the third side, and different in lightness too.
 const SIDE := {
 	"red": {"main": Color("ff4a2a"), "light": Color("ffc14a"), "pale": Color("fff0c8"), "deep": Color("7a0a10")},
 	"black": {"main": Color("2f8cff"), "light": Color("7fe6ff"), "pale": Color("eefaff"), "deep": Color("1c1470")},
+	"green": {"main": Color("22b04a"), "light": Color("a6f06a"), "pale": Color("f2ffe0"), "deep": Color("0a4020")},
 }
 const _STEEL := Color("d8e0ee")
 const _DUST := Color("cdbfa6")

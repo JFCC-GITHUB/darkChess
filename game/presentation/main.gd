@@ -1,6 +1,7 @@
 extends Control
 
 const Match = preload("res://engine/match.gd")
+const Types = preload("res://engine/types.gd")
 const Ai = preload("res://engine/ai.gd")
 const AiLevels = preload("res://engine/ai_levels.gd")
 const BoardViewScript = preload("res://presentation/board_view.gd")
@@ -17,15 +18,6 @@ const StatsScript = preload("res://presentation/stats_screen.gd")
 const Stats = preload("res://engine/stats.gd")
 const Copy = preload("res://presentation/copy.gd")
 const Colors = preload("res://presentation/theme.gd")
-
-const RED := {
-	"general": "帥", "advisor": "仕", "elephant": "相", "chariot": "俥",
-	"horse": "傌", "cannon": "炮", "soldier": "兵",
-}
-const BLACK := {
-	"general": "將", "advisor": "士", "elephant": "象", "chariot": "車",
-	"horse": "馬", "cannon": "包", "soldier": "卒",
-}
 
 var state: Dictionary = {}
 var selected := -1
@@ -256,7 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _ai_turn() -> bool:
-	return state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] == state["ai_color"]
+	return Match.is_ai_turn(state)
 
 func _on_square(index: int) -> void:
 	if welcome.is_open() or _busy() or state.is_empty() or state["status"] != "in_progress":
@@ -319,19 +311,17 @@ func _commit(move: Dictionary, from_ai: bool) -> void:
 	elif kind == "stop":
 		audio.play("click")
 	_maybe_finish()
-	if not from_ai:
-		_maybe_ai()
-	else:
+	if from_ai:
 		_paint()
+	_maybe_ai() # in 三方混戰 a second computer may follow the first
 
 func _move_squares(move: Dictionary) -> Array:
 	return [int(move["square"])] if move["kind"] == "flip" else [int(move["from"]), int(move["to"])]
 
 func _play_fight(record: Dictionary, move: Dictionary) -> void:
 	var captured: Dictionary = record["captured"]
-	const Theme = preload("res://presentation/theme.gd")
-	var glyph: String = RED[captured["type"]] if captured["color"] == "red" else BLACK[captured["type"]]
-	var ink: Color = Theme.RED if captured["color"] == "red" else Theme.BLACK
+	var glyph: String = Copy.GLYPHS[captured["color"]][captured["type"]]
+	var ink: Color = Colors.SIDES[captured["color"]]
 	var winner_sq := int(move["to"])
 	var to_sq := winner_sq
 	var from_sq := int(move["from"])
@@ -385,16 +375,15 @@ func _maybe_finish() -> void:
 	var human := ""
 	if str(state.get("mode", "")) == "pvc":
 		human = str(state.get("first_player_color", ""))
-	last_token = Stats.record(stats, summary, human)
-	Stats.save_to(stats_path, stats)
+	if not summary["three"]: # the record counts two-sided matches only
+		last_token = Stats.record(stats, summary, human)
+		Stats.save_to(stats_path, stats)
 	result_screen.open(summary, human)
 
 func _maybe_ai() -> void:
 	if state.is_empty() or welcome.is_open():
 		return
-	if state["mode"] != "pvc" or state["status"] != "in_progress":
-		return
-	if str(state["turn"]) == "" or state["turn"] != state["ai_color"]:
+	if state["status"] != "in_progress" or not _ai_turn():
 		return
 	if fights.playing or waiting_ai:
 		return
@@ -420,15 +409,12 @@ func _on_undo() -> void:
 	if _busy() or state.is_empty():
 		return
 	# Undo takes back whole turns: a chain goes in one press.
-	var twice: bool = state["mode"] == "pvc" and str(state["ai_color"]) != "" and state["turn"] != state["ai_color"] \
-		and state["chain"] < 0 and state["history"].size() >= 2
 	var next = _undo_turn(state)
 	if next == null:
 		return
-	if twice:
-		var second = _undo_turn(next)
-		if second != null:
-			next = second
+	# Against computers, back to the player's own turn.
+	while Match.is_ai_turn(next) and not next["history"].is_empty():
+		next = _undo_turn(next)
 	state = next
 	selected = -1
 	board.clear_motions()
@@ -462,12 +448,16 @@ func _on_resign() -> void:
 	var color := str(state["turn"])
 	if state["mode"] == "pvc" and str(state.get("first_player_color", "")) != "":
 		color = str(state["first_player_color"])
+	if Types.is_three(state) and (state["status"] != "in_progress" or not Match.alive_sides(state).has(color)):
+		return
 	state = Match.resign(state, color)
 	audio.play("resign")
-	_paint()
 	if str(state.get("status", "")) == "won" and not result_played:
 		var gen := match_gen
 		get_tree().create_timer(0.45).timeout.connect(_play_resign_win.bind(gen))
+	selected = -1
+	_paint()
+	_maybe_ai() # 三方混戰 goes on without the one who resigned
 
 func _play_resign_win(gen: int) -> void:
 	if gen == match_gen and str(state.get("status", "")) == "won":
@@ -507,10 +497,10 @@ func _on_skip(on: bool) -> void:
 		audio.stop_fight()
 
 func _start_pvp() -> void:
-	_begin({"seed": _seed(), "mode": "pvp", "rules": welcome.rules})
+	_begin({"seed": _seed(), "mode": "pvp", "rules": welcome.match_rules(), "three": welcome.three})
 
 func _start_pvc(difficulty: String) -> void:
-	_begin({"seed": _seed(), "mode": "pvc", "ai_difficulty": difficulty, "rules": welcome.rules})
+	_begin({"seed": _seed(), "mode": "pvc", "ai_difficulty": difficulty, "rules": welcome.match_rules(), "three": welcome.three})
 
 func _begin(settings: Dictionary) -> void:
 	suppress_fight_end = true
@@ -581,7 +571,7 @@ func _paint() -> void:
 	chain_banner.visible = eaten >= 2
 	chain_banner.text = "%s ×%d" % [Copy.text("chain"), eaten]
 	board.show_match(state, marks, selected, last)
-	hud.show_match(state, _tray("red"), _tray("black"))
+	hud.show_match(state, _tray("red"), _tray("black"), _tray("green"))
 
 func _tray(color: String) -> String:
 	var text := ""
@@ -589,7 +579,7 @@ func _tray(color: String) -> String:
 		var captured = record.get("captured")
 		if captured == null or captured["color"] != color:
 			continue
-		text += RED[captured["type"]] if color == "red" else BLACK[captured["type"]]
+		text += Copy.GLYPHS[color][captured["type"]]
 	return text
 
 func _seed() -> int:

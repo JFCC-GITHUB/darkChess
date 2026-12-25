@@ -9,6 +9,7 @@ const Match = preload("res://engine/match.gd")
 const AiPool = preload("res://engine/ai_pool.gd")
 const AiEval = preload("res://engine/ai_eval.gd")
 const AiLevels = preload("res://engine/ai_levels.gd")
+const AiThree = preload("res://engine/ai_three.gd")
 
 const BOUND := 10000.0
 const HUGE := 1.0e9
@@ -40,6 +41,9 @@ static func choose_ai_move(state: Dictionary, budget_ms: int = 0) -> Dictionary:
 		return legal[0]
 	var params := AiLevels.params(str(state.get("ai_difficulty", "")))
 	var budget := budget_ms if budget_ms > 0 else int(params["budget_ms"])
+	if Types.is_three(view):
+		# The player waits for two computers in a row, so each gets half the time.
+		return AiThree.choose(view, params, clock, int(clock.call()) + maxi(1, budget / 2))
 	var s := _build(view, params)
 	s.clock = clock
 	s.deadline = int(clock.call()) + maxi(1, budget - 5)  # margin for the last node batch

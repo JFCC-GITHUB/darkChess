@@ -13,9 +13,9 @@ static func keys() -> Array[String]:
 			out.append("%s_%s" % [color, type])
 	return out
 
-static func full_set() -> Dictionary:
+static func full_set(colors: Array = ["red", "black"]) -> Dictionary:
 	var pool := {}
-	for color in ["red", "black"]:
+	for color in colors:
 		for type in Types.PIECE_TYPES:
 			pool["%s_%s" % [color, type]] = int(Types.PER_SIDE[type])
 	return pool
@@ -33,7 +33,7 @@ static func captured_list(state: Dictionary) -> Array:
 
 ## Unseen pool: full set minus face-up pieces on the board minus captured pieces.
 static func unseen(state: Dictionary) -> Dictionary:
-	var pool := full_set()
+	var pool := full_set(Types.sides(state))
 	for piece in state["board"]:
 		if piece != null and piece["face_up"]:
 			var key := "%s_%s" % [piece["color"], piece["type"]]
@@ -47,7 +47,7 @@ static func unseen(state: Dictionary) -> Dictionary:
 ## history (its records hold the hidden layout) and no seed (it determines the shuffle).
 static func public_view(state: Dictionary) -> Dictionary:
 	var view := {}
-	for k in ["turn", "first_player_color", "mode", "ai_difficulty", "ai_color", "rules", "chain", "quiet_plies", "status", "winner"]:
+	for k in ["turn", "first_player_color", "mode", "ai_difficulty", "ai_color", "rules", "chain", "out", "quiet_plies", "status", "winner"]:
 		if state.has(k):
 			view[k] = state[k]
 	view["history"] = []

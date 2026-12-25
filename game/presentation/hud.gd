@@ -5,12 +5,13 @@ extends Control
 const BanqiTheme = preload("res://presentation/theme.gd")
 
 const Copy = preload("res://presentation/copy.gd")
+const Types = preload("res://engine/types.gd")
+const Match = preload("res://engine/match.gd")
 ## Text sizes of the panel: beside the board, and under it in a tall window (held in the hand).
 const _WIDE_TEXT := 28
 const _TALL_TEXT := 36
-
-const _RED_GLYPHS := "帥仕相俥傌炮兵"
-const _BLACK_GLYPHS := "將士象車馬包卒"
+## Three trays leave less room for each.
+const _THREE_TRAY_TEXT := 26
 
 signal undo_pressed
 signal resign_pressed
@@ -32,6 +33,7 @@ var _quiet_icon: Control
 var _result_icon: Control
 var _red_tray_label: Label
 var _black_tray_label: Label
+var _green_tray_label: Label
 var _quiet_label: Label
 var _result_label: Label
 var _skip_mark: Control
@@ -41,6 +43,7 @@ var _status: GridContainer
 var _trays: GridContainer
 var _actions: GridContainer
 var _portrait := false
+var _three := false
 var _keys_help: Label
 var _skip_label: Label
 var _keys_wanted := false
@@ -90,6 +93,7 @@ func _ready() -> void:
 	_status.add_child(_icon_row(_result_icon, _result_label))
 	_red_tray_label = _tray_row(_trays, "tray_red")
 	_black_tray_label = _tray_row(_trays, "tray_black")
+	_green_tray_label = _tray_row(_trays, "tray_green")
 
 	var stop := _cream_button(Copy.text("stop_chain"))
 	stop.pressed.connect(func() -> void: stop_pressed.emit())
@@ -139,7 +143,7 @@ func _ready() -> void:
 	_columns.add_child(_keys_help)
 
 
-func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void:
+func show_match(state: Dictionary, red_tray: String, black_tray: String, green_tray: String = "") -> void:
 	var turn_key := Copy.turn_id(str(state.get("turn", "")))
 	_turn_label.text = Copy.text(turn_key)
 	Copy.set_icon(_turn_icon, turn_key)
@@ -151,17 +155,23 @@ func show_match(state: Dictionary, red_tray: String, black_tray: String) -> void
 	if two:
 		_colors_label_2.text = Copy.text(sides[1])
 		Copy.set_icon(_colors_icon_2, sides[1])
+	if _three != Types.is_three(state):
+		_three = not _three
+		_fit_trays()
 	_red_tray_label.text = _rows_of(red_tray)
 	_red_tray_label.add_theme_color_override("font_color", _tray_color(red_tray))
 	_black_tray_label.text = _rows_of(black_tray)
 	_red_tray_label.visible = red_tray != "" # an empty tray takes no line
 	_black_tray_label.visible = black_tray != ""
 	_black_tray_label.add_theme_color_override("font_color", _tray_color(black_tray))
+	_green_tray_label.get_parent().visible = _three
+	_green_tray_label.text = _rows_of(green_tray)
+	_green_tray_label.visible = green_tray != ""
+	_green_tray_label.add_theme_color_override("font_color", _tray_color(green_tray))
 	_quiet_label.text = "%s %d" % [Copy.text("quiet"), int(state.get("quiet_plies", 0))]
 
 	# Only the person holding the chain gets the stop button.
-	var ai_turn: bool = state.get("mode", "") == "pvc" and state.get("turn", "") == state.get("ai_color", "")
-	_stop_row.visible = int(state.get("chain", -1)) >= 0 and state.get("status", "") == "in_progress" and not ai_turn
+	_stop_row.visible = int(state.get("chain", -1)) >= 0 and state.get("status", "") == "in_progress" and not Match.is_ai_turn(state)
 
 	fit.call_deferred()
 
@@ -179,7 +189,6 @@ func set_portrait(on: bool) -> void:
 		return
 	_portrait = on
 	_status.columns = 2 if on else 1
-	_trays.columns = 2 if on else 1
 	_actions.columns = 3 if on else 1
 	for button in find_children("*", "Button", true, false):
 		(button as Button).custom_minimum_size.y = 64 if on else 0 # thumb sized
@@ -188,6 +197,14 @@ func set_portrait(on: bool) -> void:
 			BanqiTheme.set_text_size(node, _TALL_TEXT if on else _WIDE_TEXT)
 	if on:
 		BanqiTheme.set_text_size(_skip_label, 30) # the longest line of the panel
+	_fit_trays()
+
+
+func _fit_trays() -> void:
+	_trays.add_theme_constant_override("v_separation", 0 if _three else 4)
+	_trays.columns = (3 if _three else 2) if _portrait else 1
+	for label in _trays.find_children("*", "Label", true, false):
+		BanqiTheme.set_text_size(label, _THREE_TRAY_TEXT if _three else (_TALL_TEXT if _portrait else _WIDE_TEXT))
 
 
 func _notification(what: int) -> void:
@@ -214,7 +231,7 @@ func fit() -> void:
 
 ## Where a captured piece flies to. The tray's caption is there even while the tray is empty.
 func tray_point(color: String) -> Vector2:
-	var label: Label = _red_tray_label if color == "red" else _black_tray_label
+	var label: Label = {"red": _red_tray_label, "black": _black_tray_label, "green": _green_tray_label}[color]
 	if label == null or not is_inside_tree():
 		return Vector2(48, 96 if color == "red" else 128)
 	var center := (label.get_parent() as Control).get_global_rect().get_center()
@@ -334,32 +351,19 @@ func _ink_button_font(control: Control) -> void:
 		control.add_theme_color_override(color_name, BanqiTheme.INK)
 
 
-## Eight captured pieces to a line; fixed breaks let the panel know its height at once.
+## Eight captured pieces to a line, six where three trays stand side by side; fixed breaks let the panel know its height at once.
 func _rows_of(glyphs: String) -> String:
 	var lines := PackedStringArray()
-	for i in range(0, glyphs.length(), 8):
-		lines.append(glyphs.substr(i, 8))
+	var wide := 6 if _three and _portrait else 8
+	for i in range(0, glyphs.length(), wide):
+		lines.append(glyphs.substr(i, wide))
 	return "\n".join(lines)
 
 
 ## A one-side tray uses that side. A mix stays ink so both sides stay readable.
 func _tray_color(glyphs: String) -> Color:
-	if glyphs == "":
-		return BanqiTheme.INK
-	var side := ""
-	for i in glyphs.length():
-		var ch := glyphs.substr(i, 1)
-		var found := ""
-		if _RED_GLYPHS.contains(ch):
-			found = "red"
-		elif _BLACK_GLYPHS.contains(ch):
-			found = "black"
-		else:
-			return BanqiTheme.INK
-		if side == "":
-			side = found
-		elif side != found:
-			return BanqiTheme.INK
-	if side == "red":
-		return BanqiTheme.RED
-	return BanqiTheme.BLACK
+	for side in Copy.GLYPHS:
+		var own := "".join(Copy.GLYPHS[side].values())
+		if glyphs != "" and glyphs.lstrip(own) == "":
+			return BanqiTheme.SIDES[side]
+	return BanqiTheme.INK

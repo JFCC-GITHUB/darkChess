@@ -6,8 +6,8 @@ const Palette = preload("res://presentation/theme.gd")
 
 const _SKY: Array[Color] = [Color("140f33"), Color("1f1642"), Color("2e1c54"), Color("452762"),
 	Color("63306c"), Color("8c3b6c"), Color("c2545c"), Color("e8794f")]
-const _NAMES := {"red": Color("b0252f"), "black": Color("22263a")}
-const _RIMS := {"red": Color("ff9a8a"), "black": Color("8fd0ff")}
+const _NAMES := {"red": Color("b0252f"), "black": Color("22263a"), "green": Color("17603a")}
+const _RIMS := {"red": Color("ff9a8a"), "black": Color("8fd0ff"), "green": Color("9af0a8")}
 const _GOLD := Color("ffd27a")
 const _LEAVES := 22
 const _BLOOD: Array[Color] = [Color("0a0612"), Color("16081a"), Color("260a22"), Color("3a0c28"),
@@ -173,6 +173,8 @@ func _draw_scene(g: Dictionary) -> void:
 	for side: float in [-1.0, 1.0]:
 		var edge := size.x * 0.5 + side * minf(board_w * 0.5 - 20.0, size.x * 0.5 - 40.0)
 		art.draw(self, "banner_red" if side < 0 else "banner_black", Vector2(edge - side * 60.0, origin.y - 8.0), big, 0.0, wave)
+		if short == 6: # the third army's flag, on both sides of the gate
+			art.draw(self, "banner_green", Vector2(edge - side * 130.0, origin.y - 8.0), big, 0.0, wave)
 		art.draw(self, "willow", Vector2(edge + side * 16.0, origin.y - 4.0), big, 0.0 if side < 0 else PI * 0.5)
 
 
@@ -260,7 +262,7 @@ func _draw_pieces(g: Dictionary) -> void:
 			_plate.bg_color = _NAMES[side]
 			_plate.border_color = _GOLD if piece["type"] == "general" else _RIMS[side]
 			draw_style_box(_plate, box)
-			var glyphs: Dictionary = _RED_GLYPH if side == "red" else _BLACK_GLYPH
+			var glyphs: Dictionary = Copy.GLYPHS[side]
 			var font_size := Palette.crisp(plate * 0.78)
 			var baseline := box.position.y + (plate - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
 			var dot := maxf(1.0, roundf(font_size / 12.0))

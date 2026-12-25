@@ -12,16 +12,21 @@ signal view_changed(id: String)
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
 const Scene = preload("res://presentation/sanguo_board_view.gd")
-const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "view", "stats", "sound_options"]
+const _TITLE_ROWS: PackedStringArray = ["two_players", "computer", "rules", "view", "three_way", "stats", "sound_options"]
+## 三方混戰 has a page of its own, so that it is never mistaken for the two-sided game.
+const _THREE_ROWS: PackedStringArray = ["three_players", "three_computer", "three_rules", "back"]
 const Types = preload("res://engine/types.gd")
 ## Title rows that pick one of several values; the value lives in the variable of the same name.
-const _CHOICES := {"rules": ["standard", "chain", "dark"], "view": ["sanguo", "classic"]}
+const _CHOICES := {"rules": ["standard", "chain", "dark"], "three_rules": ["standard", "chain", "dark"], "view": ["sanguo", "classic"]}
 const AiLevels = preload("res://engine/ai_levels.gd")
 const _STRENGTH_ROWS: PackedStringArray = ["beginner", "casual", "standard", "challenging", "master", "back"]
 const _DIFFICULTIES: PackedStringArray = AiLevels.IDS
 
 ## Rules for the next match; kept while the game runs, standard at every launch.
 var rules: String = "standard"
+var three_rules: String = "standard"
+## Whether the match being set up is 三方混戰.
+var three := false
 ## How the match is drawn; main.gd remembers it between launches.
 var view: String = "sanguo"
 
@@ -34,6 +39,9 @@ var _markers: Array[Label] = []
 
 var _list_box: VBoxContainer
 var _scene: Control
+var _title: Label
+var _help: Label
+var _panel: PanelContainer
 var _blink: Timer
 
 
@@ -51,11 +59,22 @@ func _ready() -> void:
 
 
 func open_title() -> void:
-	_list = "title"
+	_open_list("title")
+	show()
+
+
+## The rules picked for the kind of match being set up.
+func match_rules() -> String:
+	return three_rules if three else rules
+
+
+func _open_list(list: String) -> void:
+	_list = list
+	if list != "strength":
+		three = list == "three"
 	_index = 0
 	_blink_on = true
 	_show_list()
-	show()
 
 
 func is_open() -> bool:
@@ -120,8 +139,8 @@ func _build() -> void:
 
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", Colors.box(Color(Colors.CREAM, 0.93), Colors.FRAME, 3, 28))
 	center.add_child(panel)
+	_panel = panel
 
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -130,14 +149,16 @@ func _build() -> void:
 	panel.add_child(column)
 
 	var title := Label.new()
-	title.text = Copy.text("title")
+	_title = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Colors.set_text_size(title, 84)
-	title.add_theme_color_override("font_color", Colors.RED)
-	title.add_theme_color_override("font_outline_color", Color("2a0a0a"))
 	title.add_theme_constant_override("outline_size", 16)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
+
+	_help = _row_label(Copy.text("three_help"), 32)
+	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_help)
 
 	_list_box = VBoxContainer.new()
 	_list_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -163,10 +184,17 @@ func _build() -> void:
 func _rows_for_list() -> PackedStringArray:
 	if _list == "strength":
 		return _STRENGTH_ROWS
-	return _TITLE_ROWS
+	return _THREE_ROWS if _list == "three" else _TITLE_ROWS
 
 
 func _show_list() -> void:
+	_title.text = Copy.text("three_way" if three else "title")
+	_title.add_theme_color_override("font_color", Colors.GREEN if three else Colors.RED)
+	_title.add_theme_color_override("font_outline_color", Color("0a2a14") if three else Color("2a0a0a"))
+	_help.visible = _list == "three"
+	_panel.add_theme_stylebox_override("panel", Colors.box(Color(Colors.CREAM, 0.93), Colors.GREEN if three else Colors.FRAME, 3, 28))
+	_scene.short = 6 if three else 4
+	queue_redraw()
 	for row in _rows:
 		_list_box.remove_child(row)
 		row.queue_free()
@@ -192,7 +220,7 @@ func _show_list() -> void:
 		if _CHOICES.has(name):
 			_choice_labels[name] = []
 			for id in _CHOICES[name]:
-				var choice := _row_label(Copy.text("%s_%s" % [name, id]), 36)
+				var choice := _row_label(Copy.text("%s_%s" % [name.trim_prefix("three_"), id]), 36)
 				row.add_child(choice)
 				_choice_labels[name].append(choice)
 		else:
@@ -265,9 +293,9 @@ func _on_key(keycode: Key) -> bool:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			_confirm()
 		KEY_ESCAPE:
-			if _list != "strength":
+			if _list == "title":
 				return false
-			_go_title()
+			_go_back()
 		_:
 			return false
 	return true
@@ -285,35 +313,30 @@ func _move(delta: int) -> void:
 
 
 func _confirm() -> void:
-	if _list == "title" and _CHOICES.has(_TITLE_ROWS[_index]):
-		_cycle_choice(_TITLE_ROWS[_index], 1)
+	var row := _rows_for_list()[_index]
+	if _CHOICES.has(row):
+		_cycle_choice(row, 1)
 		return
 	row_confirmed.emit()
-	if _list == "title":
-		match _TITLE_ROWS[_index]:
-			"two_players":
-				confirmed_pvp.emit()
-			"stats":
-				stats_requested.emit()
-			"sound_options":
-				options_requested.emit()
-			_:
-				_list = "strength"
-				_index = 0
-				_blink_on = true
-				_show_list()
-		return
-	if _index >= _DIFFICULTIES.size():
-		_go_title()
-		return
-	confirmed_pvc.emit(_DIFFICULTIES[_index])
+	match row:
+		"two_players", "three_players":
+			confirmed_pvp.emit()
+		"computer", "three_computer":
+			_open_list("strength")
+		"three_way":
+			_open_list("three")
+		"stats":
+			stats_requested.emit()
+		"sound_options":
+			options_requested.emit()
+		"back":
+			_go_back()
+		_:
+			confirmed_pvc.emit(row)
 
 
-func _go_title() -> void:
-	_list = "title"
-	_index = 0
-	_blink_on = true
-	_show_list()
+func _go_back() -> void:
+	_open_list("three" if _list == "strength" and three else "title")
 
 
 func _notification(what: int) -> void:
@@ -327,10 +350,11 @@ func _draw() -> void:
 	var t := 8.0
 	if size.x <= t * 2.0 or size.y <= t * 2.0:
 		return
-	draw_rect(Rect2(0, 0, size.x, t), Colors.FRAME)
-	draw_rect(Rect2(0, size.y - t, size.x, t), Colors.FRAME)
-	draw_rect(Rect2(0, 0, t, size.y), Colors.FRAME)
-	draw_rect(Rect2(size.x - t, 0, t, size.y), Colors.FRAME)
+	var frame := Colors.GREEN if three else Colors.FRAME
+	draw_rect(Rect2(0, 0, size.x, t), frame)
+	draw_rect(Rect2(0, size.y - t, size.x, t), frame)
+	draw_rect(Rect2(0, 0, t, size.y), frame)
+	draw_rect(Rect2(size.x - t, 0, t, size.y), frame)
 	Copy.draw_ornament(self, size, t + 4.0)
 
 

@@ -2,13 +2,12 @@ class_name BoardView
 extends Control
 
 ## The wooden set: a plank board and turned wooden chessmen, 8 across and 4 down (4 by 8 in a tall
-## window). Does not apply rules.
+## window), or 6 down for 三方混戰. Does not apply rules.
 
 signal square_pressed(index: int)
 
-const VIEW_COLS := 8
-const VIEW_ROWS := 4
-const SQUARES := VIEW_COLS * VIEW_ROWS
+## Squares along the long side of the board.
+const LONG := 8
 const Art = preload("res://presentation/stack_art.gd")
 const Look = preload("res://presentation/theme.gd")
 ## Mark colours bright enough to stand out on wood.
@@ -18,25 +17,11 @@ const _EAT := Color("ff3b2f")
 ## Seconds of the two small animations that never block play.
 const _MOTION_SEC := {"walk": 0.24, "flip": 0.36}
 
-const _RED_GLYPH := {
-	"general": "帥",
-	"advisor": "仕",
-	"elephant": "相",
-	"chariot": "俥",
-	"horse": "傌",
-	"cannon": "炮",
-	"soldier": "兵",
-}
-const _BLACK_GLYPH := {
-	"general": "將",
-	"advisor": "士",
-	"elephant": "象",
-	"chariot": "車",
-	"horse": "馬",
-	"cannon": "包",
-	"soldier": "卒",
-}
+const Copy = preload("res://presentation/copy.gd")
+const _INK := {"red": Color("8f130c"), "black": Color("140d06"), "green": Color("0a5c26")}
 
+## Squares along the short side: 4, or 6 in 三方混戰. Follows the board shown.
+var short := 4
 ## Set by the layout: a tall window shows the board 4 across and 8 down.
 var portrait := false
 ## The square the keyboard is on; -1 while playing by mouse or touch.
@@ -66,6 +51,8 @@ func _notification(what: int) -> void:
 func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> void:
 	var board: Variant = state.get("board", [])
 	_board = board if board is Array else []
+	if not _board.is_empty():
+		short = _board.size() / LONG
 	_marks = marks
 	_selected = selected
 	_last = last
@@ -73,26 +60,26 @@ func show_match(state: Dictionary, marks: Array, selected: int, last: Array) -> 
 
 
 func cols() -> int:
-	return VIEW_ROWS if portrait else VIEW_COLS
+	return short if portrait else LONG
 
 
 func rows() -> int:
-	return VIEW_COLS if portrait else VIEW_ROWS
+	return LONG if portrait else short
 
 
 ## The engine's board is 4 columns by 8 rows; a wide window shows it turned on its side.
 func cell_for_index(index: int) -> Vector2i:
-	if index < 0 or index >= SQUARES:
+	if index < 0 or index >= LONG * short:
 		return Vector2i(-1, -1)
 	if portrait:
-		return Vector2i(index % VIEW_ROWS, index / VIEW_ROWS)
-	return Vector2i(index / VIEW_ROWS, index % VIEW_ROWS)
+		return Vector2i(index % short, index / short)
+	return Vector2i(index / short, index % short)
 
 
 func index_for_cell(col: int, row: int) -> int:
 	if col < 0 or col >= cols() or row < 0 or row >= rows():
 		return -1
-	return row * VIEW_ROWS + col if portrait else col * VIEW_ROWS + row
+	return row * short + col if portrait else col * short + row
 
 
 func square_center(index: int) -> Vector2:
@@ -212,17 +199,17 @@ func _draw() -> void:
 	if cell <= 0.0:
 		return
 	_draw_wood(metrics)
-	for index in SQUARES:
+	for index in cols() * rows():
 		_draw_piece(index, Rect2(_origin(index, metrics), Vector2(cell, cell)), pixel)
 	# Marks go over the pieces, so a piece can never hide them.
 	var thick := maxi(pixel * 2, 6)
 	for entry in _last:
-		if entry is int and entry >= 0 and entry < SQUARES:
+		if entry is int and entry >= 0 and entry < LONG * short:
 			_draw_corner_blocks(_origin(entry, metrics), cell, thick)
 	if _selected >= 0:
 		_draw_outline(_origin(_selected, metrics), cell, thick, _SELECTED)
 	for entry in _marks:
-		if not (entry is Dictionary and entry.get("to") is int and entry["to"] >= 0 and entry["to"] < SQUARES):
+		if not (entry is Dictionary and entry.get("to") is int and entry["to"] >= 0 and entry["to"] < LONG * short):
 			continue
 		var at := _origin(entry["to"], metrics)
 		if entry.get("next", false):
@@ -323,8 +310,8 @@ func _draw_man(canvas: CanvasItem, piece: Dictionary, at: Vector2, pixel: int, s
 	canvas.draw_texture_rect(art.texture("wood_piece" if face_up else "wood_back"), Rect2(top_left, Vector2(width, 36.0 * pixel)), false)
 	if not face_up or squeeze < 0.9:
 		return
-	var red := str(piece.get("color", "")) == "red"
-	var glyph := str((_RED_GLYPH if red else _BLACK_GLYPH).get(str(piece.get("type", "")), ""))
+	var side := str(piece.get("color", ""))
+	var glyph := str(Copy.GLYPHS.get(side, {}).get(str(piece.get("type", "")), ""))
 	var font := _font()
 	if font == null or glyph.is_empty():
 		return
@@ -333,7 +320,7 @@ func _draw_man(canvas: CanvasItem, piece: Dictionary, at: Vector2, pixel: int, s
 	var from := Vector2(top_left.x, roundf(baseline))
 	# A light halo lifts the ink off the rings of the wood.
 	canvas.draw_string_outline(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, maxi(4, pixel * 3), Color(1, 0.96, 0.85))
-	canvas.draw_string(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color("8f130c") if red else Color("140d06"))
+	canvas.draw_string(font, from, glyph, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, _INK[side])
 
 
 ## Square cells with room for the frame; `pixel` is the chessman's whole-number scale.
