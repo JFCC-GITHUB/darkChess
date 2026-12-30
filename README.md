@@ -64,6 +64,8 @@ The full rules and the reasoning behind them are in
   with expectiminimax, so it plays around the pieces it cannot see.
 - Every capture plays on the board, each rank in its own way: the general's sword from the sky, the advisor's trigrams and whirlwind, the elephant's stamp, the chariot running the foe over, the horse's leap, the catapult's boulder, the soldier's spear thrusts.
 - Every sound effect and the music are synthesized in code. The game ships no audio files.
+- After a match, 再來一局 deals the same kind of match again at once. After a loss to the computer the result shows how many
+  pieces it had left, next to your closest loss so far (three-way matches keep no record).
 - A bundled pixel font, so Chinese text shows correctly everywhere, even on a computer with
   no Chinese fonts installed.
 - A test suite for the rules, the AI, the interface flow and font coverage.
