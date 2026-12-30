@@ -26,6 +26,7 @@ var worker_id := -1
 var worker_box: Dictionary = {}
 var stale_workers: Array[int] = []
 var match_gen := 0
+var match_settings: Dictionary = {}
 var waiting_ai := false
 var suppress_fight_end := false
 var ai_timer: Timer
@@ -88,7 +89,8 @@ func _ready() -> void:
 	hud.stop_pressed.connect(_on_stop)
 	welcome.options_requested.connect(options.open)
 	welcome.stats_requested.connect(_open_stats.bind(false))
-	result_screen.new_match_requested.connect(_on_result_new_match)
+	result_screen.again_requested.connect(_on_again)
+	result_screen.title_requested.connect(_on_new_match)
 	result_screen.stats_requested.connect(_open_stats.bind(true))
 	result_screen.board_requested.connect(result_screen.hide)
 	stats_screen.closed.connect(_on_stats_closed)
@@ -375,10 +377,12 @@ func _maybe_finish() -> void:
 	var human := ""
 	if str(state.get("mode", "")) == "pvc":
 		human = str(state.get("first_player_color", ""))
+	var best_left := 0
 	if not summary["three"]: # the record counts two-sided matches only
 		last_token = Stats.record(stats, summary, human)
 		Stats.save_to(stats_path, stats)
-	result_screen.open(summary, human)
+		best_left = int(last_token["near"].get(summary["difficulty"], 0)) # as it was before this match
+	result_screen.open(summary, human, best_left)
 
 func _maybe_ai() -> void:
 	if state.is_empty() or welcome.is_open():
@@ -467,9 +471,12 @@ func _on_new_match() -> void:
 	audio.play("click")
 	_drop_to_title()
 
-func _on_result_new_match() -> void:
-	result_screen.hide()
-	_on_new_match()
+## The same kind of match at once, freshly shuffled.
+func _on_again() -> void:
+	audio.play("click")
+	match_gen += 1
+	match_settings["seed"] = _seed()
+	_begin(match_settings)
 
 func _open_stats(from_result: bool) -> void:
 	stats_from_result = from_result
@@ -508,6 +515,7 @@ func _begin(settings: Dictionary) -> void:
 	if fights.playing:
 		fights.abort()
 	suppress_fight_end = false
+	match_settings = settings
 	state = Match.new_match(settings)
 	result_played = false
 	last_token = {}

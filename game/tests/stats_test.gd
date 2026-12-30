@@ -9,6 +9,7 @@ func run() -> Dictionary:
 	_pvp(h)
 	_unrecord(h)
 	_files(h)
+	_near(h)
 	return h.report()
 
 func _sum(kind: String, winner: String, mode: String = "pvc", diff: String = "standard") -> Dictionary:
@@ -52,6 +53,26 @@ func _unrecord(h) -> void:
 	h.eq(s, before, "unrecord restores")
 	Stats.record(s, _sum("win", "red"), "red")
 	h.eq(s["overall"]["wins"], 2, "re-record counts once")
+
+## The closest loss per level, kept through a save, an old file and a damaged value.
+func _near(h) -> void:
+	var s := Stats.empty()
+	for taken in [9, 14, 11]:
+		var lost := _sum("win", "black")
+		lost["captured_black"] = taken
+		Stats.record(s, lost, "red")
+	var won := _sum("win", "red")
+	won["captured_red"] = 15
+	Stats.record(s, won, "red")
+	h.eq(s["near"], {"standard": 2}, "only losses count, the closest stays")
+	h.eq(Stats.from_json(Stats.to_json(s)), s, "near round trip")
+	var old: Dictionary = s.duplicate(true)
+	old.erase("near")
+	var loaded := Stats.from_json(JSON.stringify(old))
+	h.eq([loaded["overall"], loaded["near"]], [s["overall"], {}], "a file from 0.8.1 keeps its record")
+	old["near"] = {"standard": "x", "casual": 99}
+	loaded = Stats.from_json(JSON.stringify(old))
+	h.eq([loaded["overall"], loaded["near"]], [s["overall"], {}], "a bad value costs nothing else")
 
 func _files(h) -> void:
 	var s := Stats.empty()

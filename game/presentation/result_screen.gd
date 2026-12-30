@@ -1,17 +1,21 @@
 class_name ResultScreen
 extends Control
 
-## Result overlay shown when a match ends: who won, moves, captures, why, and three actions.
+## Result overlay shown when a match ends: who won, moves, captures, why, and what to do next.
+## After a loss to the computer also how few pieces it had left, with "again" right under it.
 ## Reads a match summary only. It never touches the match.
 
-signal new_match_requested
+signal again_requested
+signal title_requested
 signal stats_requested
 signal board_requested
 
 const Colors = preload("res://presentation/theme.gd")
 const Copy = preload("res://presentation/copy.gd")
+const Stats = preload("res://engine/stats.gd")
 
-const _ROWS: PackedStringArray = ["new_match", "stats", "view_board"]
+## The first has a line of its own; the others share one.
+const _ROWS: PackedStringArray = ["again", "stats", "view_board", "to_title"]
 
 var _index: int = 0
 var _blink_on: bool = true
@@ -20,6 +24,11 @@ var _markers: Array[Label] = []
 var _head_icon: Control
 var _head_label: Label
 var _lines: Array[Label] = []
+var _near: Control
+var _near_label: Label
+var _near_bar: Control
+var _left := 0
+var _best_left := 0
 var _blink: Timer
 var _headline_id: String = ""
 
@@ -38,7 +47,8 @@ func _ready() -> void:
 
 
 ## Show the screen for a finished match. `human_color` is the player's side in a computer match, else "".
-func open(summary: Dictionary, human_color: String) -> void:
+## `best_left`: the fewest pieces this computer had left in earlier losses, 0 if there are none.
+func open(summary: Dictionary, human_color: String, best_left: int = 0) -> void:
 	_headline_id = headline_id(summary, human_color)
 	_head_label.text = Copy.text(_headline_id)
 	Copy.set_icon(_head_icon, _headline_id)
@@ -50,8 +60,18 @@ func open(summary: Dictionary, human_color: String) -> void:
 	_lines[3].visible = three
 	_lines[3].text = "%s  %d" % [Copy.text("tray_green"), int(summary.get("captured_green", 0))]
 	_lines[4].text = Copy.text(reason_id) if reason_id != "" else ""
+	if _headline_id == "you_lose" and reason_id in ["reason_capture", "reason_no_moves"]:
+		_lines[4].text = Copy.text(reason_id + "_you")
 	if three and _headline_id == "you_lose": # which of the two computers won
 		_lines[4].text = Copy.text("win_" + str(summary["winner"]))
+	_near.visible = _headline_id == "you_lose"
+	if _near.visible:
+		_left = Stats.winner_left(summary)
+		_best_left = best_left
+		_near_label.text = Copy.text("left_" + str(summary["winner"])) % _left
+		if best_left > 0:
+			_near_label.text += "\n" + (Copy.text("near_record") if _left < best_left else Copy.text("near_best") % best_left)
+		_near_bar.queue_redraw()
 	_index = 0
 	_blink_on = true
 	_paint_markers()
@@ -146,9 +166,9 @@ func _gui_input(event: InputEvent) -> void:
 
 func on_key(keycode: Key) -> bool:
 	match keycode:
-		KEY_UP, KEY_W:
+		KEY_UP, KEY_W, KEY_LEFT, KEY_A:
 			_move(-1)
-		KEY_DOWN, KEY_S:
+		KEY_DOWN, KEY_S, KEY_RIGHT, KEY_D:
 			_move(1)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			_activate()
@@ -196,10 +216,23 @@ func _build() -> void:
 		_lines.append(line)
 	column.add_child(info)
 
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 10)
-	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(list)
+	_near = VBoxContainer.new()
+	_near.add_theme_constant_override("separation", 6)
+	_near.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_near_label = _label("", 36)
+	_near_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_near.add_child(_near_label)
+	_near_bar = Control.new()
+	_near_bar.custom_minimum_size = Vector2(480, 24)
+	_near_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_near_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_near_bar.draw.connect(_draw_near)
+	_near.add_child(_near_bar)
+	column.add_child(_near)
+
+	var others := HBoxContainer.new()
+	others.alignment = BoxContainer.ALIGNMENT_CENTER
+	others.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for id in _ROWS:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -212,10 +245,20 @@ func _build() -> void:
 		row.add_child(marker)
 		row.add_child(Copy.make_icon(id, 2))
 		row.add_child(_label(Copy.text(id), 40))
-		list.add_child(row)
+		(column if id == "again" else others).add_child(row)
 		_rows.append(row)
 		_markers.append(marker)
+	column.add_child(others)
 	_paint_markers()
+
+
+## One block per piece of the winner: lit once taken, and a white line at the best earlier loss.
+func _draw_near() -> void:
+	var step := _near_bar.size.x / Stats.PIECES
+	for i in Stats.PIECES:
+		_near_bar.draw_rect(Rect2(i * step + 1.0, 4, step - 2.0, 16), Colors.CHOSEN_EDGE if i < Stats.PIECES - _left else Colors.BUTTON_EDGE)
+	if _best_left > 0:
+		_near_bar.draw_rect(Rect2((Stats.PIECES - _best_left) * step - 3.0, 0, 6, 24), Color.WHITE)
 
 
 func _fill(node: Control) -> void:
@@ -235,7 +278,8 @@ func _label(text: String, size_px: int) -> Label:
 
 func _paint_markers() -> void:
 	for i in _markers.size():
-		_markers[i].visible = i == _index and _blink_on
+		# Transparent, not hidden: the rows beside it must not move with every blink.
+		_markers[i].modulate.a = 1.0 if i == _index and _blink_on else 0.0
 
 
 func _toggle_marker() -> void:
@@ -254,12 +298,14 @@ func _move(delta: int) -> void:
 
 func _activate() -> void:
 	match _ROWS[_index]:
-		"new_match":
-			new_match_requested.emit()
+		"again":
+			again_requested.emit()
 		"stats":
 			stats_requested.emit()
 		"view_board":
 			board_requested.emit()
+		"to_title":
+			title_requested.emit()
 
 
 func _notification(what: int) -> void:

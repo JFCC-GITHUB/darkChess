@@ -1,6 +1,7 @@
 extends RefCounted
 
 const VERSION := 1
+const PIECES := 16 # of one side
 
 static func _entry() -> Dictionary:
 	return {"games": 0, "wins": 0, "losses": 0, "draws": 0, "streak": 0, "best": 0}
@@ -11,7 +12,12 @@ static func empty() -> Dictionary:
 		"overall": _entry(),
 		"difficulty": {},
 		"pvp": {"games": 0, "red_wins": 0, "black_wins": 0, "draws": 0},
+		"near": {}, # difficulty -> fewest pieces the computer had left in a match it won
 	}
+
+## Pieces the winner of a finished match still has.
+static func winner_left(summary: Dictionary) -> int:
+	return PIECES - int(summary["captured_" + str(summary["winner"])])
 
 static func rate(entry: Dictionary) -> float:
 	var games := int(entry.get("games", 0))
@@ -57,6 +63,8 @@ static func record(stats: Dictionary, summary: Dictionary, human_color: String) 
 		by_diff[diff] = _entry()
 	_add(stats["overall"], outcome)
 	_add(by_diff[diff], outcome)
+	if outcome == "loss":
+		stats["near"][diff] = mini(int(stats["near"].get(diff, PIECES)), winner_left(summary))
 	return token
 
 # Reverts the record() that returned this token (in place).
@@ -95,6 +103,12 @@ static func from_json(text: String) -> Dictionary:
 		if e == null:
 			return empty()
 		out["difficulty"][str(diff)] = e
+	# Added after 0.8.1: older files lack it, and a bad value must not cost the player the rest.
+	if data.get("near") is Dictionary:
+		for diff in data["near"]:
+			var left = data["near"][diff]
+			if left is float and left >= 1 and left <= PIECES:
+				out["near"][str(diff)] = int(left)
 	out["overall"] = overall
 	out["pvp"] = pvp
 	return out

@@ -31,7 +31,7 @@ func run() -> Dictionary:
 	h.eq(main.welcome._STRENGTH_ROWS.size(), 6, "five levels plus back")
 	h.eq([Copy.text("beginner"), Copy.text("casual"), Copy.text("standard"), Copy.text("challenging"), Copy.text("master"), Copy.text("back")],
 		["入門", "休閒", "標準", "挑戰", "大師", "返回"], "strength rows")
-	h.eq(Copy.PHRASES.size(), 73, "73 phrases")
+	h.eq(Copy.PHRASES.size(), 82, "82 phrases")
 	for id in Copy.PHRASES:
 		if id != "title":
 			h.ok(Copy.icon_ids().has(id), "icon for phrase " + id)
@@ -41,7 +41,7 @@ func run() -> Dictionary:
 		h.eq(m.length(), 256, "mask size " + id)
 		h.ok(not seen.has(m), "distinct mask " + id)
 		seen[m] = true
-	h.eq(Copy.icon_ids().size(), 72, "72 icons")
+	h.eq(Copy.icon_ids().size(), 81, "81 icons")
 	h.eq(Copy.mask("nope").size(), 0, "unknown icon empty")
 	main.welcome._on_key(KEY_UP)
 	h.eq(main.welcome._index, 0, "up stops")
@@ -300,6 +300,7 @@ func run() -> Dictionary:
 	_portrait(h, main, tree)
 	_keyboard(h, main)
 	_three_way(h, main, tree)
+	_again(h, main, tree)
 	_text_sizes(h, main)
 	_phone_fit(h, main, tree)
 	main._on_new_match()
@@ -590,6 +591,51 @@ func _three_way(h, main, tree: SceneTree) -> void:
 	h.eq(welcome.three, false, "a new match starts at the title")
 	main._begin({"seed": 5, "mode": "pvp"})
 	h.ok(not main.hud._green_tray_label.get_parent().visible, "no third tray for two")
+
+# Losing to the computer: how close it was, then the same kind of match again with one key.
+func _again(h, main, tree: SceneTree) -> void:
+	main.stats = main.Stats.empty()
+	for three in [false, true]:
+		main._begin({"seed": 5, "mode": "pvc", "ai_difficulty": "casual", "rules": "dark", "three": three})
+		main._on_square(0)
+		main._cancel_worker()
+		main._on_resign()
+		if three: # one computer has to beat the other as well
+			main._cancel_worker()
+			main.state = main.Match.resign(main.state, main.state["turn"])
+		main._maybe_finish()
+		h.eq([main.result_screen.headline(), main.result_screen._near.visible, main.result_screen._left], ["你輸了", true, 16], "loss shows the gap")
+		var gen: int = main.match_gen
+		main.result_screen.on_key(KEY_ENTER)
+		var s: Dictionary = main.state
+		h.eq([s["mode"], s["ai_difficulty"], s["rules"], s["board"].size()], ["pvc", "casual", "dark", 48 if three else 32], "again keeps the kind of match")
+		h.eq([s["status"], s["turn"], s["history"], s["out"], main.selected, main.last], ["in_progress", "", [], [], -1, []], "again starts clean")
+		h.ok(main.board.visible and not main.result_screen.is_open() and not main.welcome.is_open(), "straight onto the board")
+		main._play_resign_win(gen)
+		main._maybe_finish()
+		h.ok(not main.result_screen.is_open(), "nothing left of the old match")
+	h.eq([main.stats["overall"]["games"], main.stats["near"]], [1, {"casual": 16}], "recorded once, two-sided only")
+	# The fullest result screen stays on a phone either way up, and every row can be tapped.
+	var window: Window = tree.root
+	var min_size := window.min_size
+	window.min_size = Vector2i.ZERO
+	var sum := {"kind": "win", "winner": "green", "mode": "pvc", "moves": 188, "captured_red": 16, "captured_black": 16,
+		"captured_green": 14, "three": true, "reason": "last-standing", "difficulty": "casual"}
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2532, 1020), Vector2i(1170, 2532), Vector2i(1170, 1992)]:
+		window.size = size
+		main._apply_layout()
+		main.result_screen.open(sum, "red", 4)
+		for i in 3:
+			await_layout(tree)
+		var area := Rect2(Vector2.ZERO, main.size)
+		for i in main.result_screen._rows.size():
+			var row: Rect2 = main.result_screen._rows[i].get_global_rect()
+			h.ok(area.encloses(row), "result row %d inside %s: %s" % [i, size, row])
+		h.ok(area.encloses(main.result_screen._head_label.get_global_rect()), "headline inside %s" % size)
+	main.result_screen.hide()
+	window.size = Vector2i(1280, 720)
+	main._apply_layout()
+	window.min_size = min_size
 
 func _key(code: Key) -> InputEventKey:
 	var event := InputEventKey.new()
