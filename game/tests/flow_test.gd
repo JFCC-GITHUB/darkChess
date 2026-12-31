@@ -426,6 +426,10 @@ func _sanguo_board(h, main) -> void:
 	for side in ["red", "black", "green"]:
 		for type in ["general", "advisor", "elephant", "chariot", "horse", "cannon", "soldier"]:
 			h.ok(board.art.meta.has("%s_%s" % [side, type]), "baked %s %s" % [side, type])
+			var m: Dictionary = board.art.meta["%s_%s" % [side, type]]
+			var atlas: Image = board.art.texture("%s_%s" % [side, type]).get_image()
+			var row := func(pose: int) -> PackedByteArray: return atlas.get_region(Rect2i(0, pose * m["fh"], atlas.get_width(), m["fh"])).get_data()
+			h.ok(row.call(0) != row.call(1) and row.call(1) != row.call(2), "%s %s moves when it walks" % [side, type])
 
 # The board choice is on the title screen and survives a restart.
 func _view_choice(h, main, tree: SceneTree) -> void:
