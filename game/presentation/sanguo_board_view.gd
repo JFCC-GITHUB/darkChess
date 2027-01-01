@@ -6,8 +6,10 @@ const Palette = preload("res://presentation/theme.gd")
 
 const _SKY: Array[Color] = [Color("140f33"), Color("1f1642"), Color("2e1c54"), Color("452762"),
 	Color("63306c"), Color("8c3b6c"), Color("c2545c"), Color("e8794f")]
-const _NAMES := {"red": Color("b0252f"), "black": Color("22263a"), "green": Color("17603a")}
-const _RIMS := {"red": Color("ff9a8a"), "black": Color("8fd0ff"), "green": Color("9af0a8")}
+const _NAMES := {"red": Color("b0252f"), "black": Color("22263a"), "green": Color("d3f0b0")}
+const _RIMS := {"red": Color("ff9a8a"), "black": Color("8fd0ff"), "green": Color("3f9a4a")}
+## Green has dark writing on a light plate: told apart by lightness, not by hue alone.
+const _WRITING := {"red": Color.WHITE, "black": Color.WHITE, "green": Color("0e3319")}
 const _GOLD := Color("ffd27a")
 const _LEAVES := 22
 const _BLOOD: Array[Color] = [Color("0a0612"), Color("16081a"), Color("260a22"), Color("3a0c28"),
@@ -266,8 +268,9 @@ func _draw_pieces(g: Dictionary) -> void:
 			var font_size := Palette.crisp(plate * 0.78)
 			var baseline := box.position.y + (plate - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
 			var dot := maxf(1.0, roundf(font_size / 12.0))
-			draw_string(font, Vector2(box.position.x + dot, baseline + dot), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Color(0, 0, 0, 0.7))
-			draw_string(font, Vector2(box.position.x, baseline), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Color.WHITE)
+			if side != "green": # a drop shadow only blurs dark writing
+				draw_string(font, Vector2(box.position.x + dot, baseline + dot), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, Color(0, 0, 0, 0.7))
+			draw_string(font, Vector2(box.position.x, baseline), glyphs[piece["type"]], HORIZONTAL_ALIGNMENT_CENTER, plate, font_size, _WRITING[side])
 
 
 ## A puff of pixel smoke that spreads and thins.

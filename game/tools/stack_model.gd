@@ -88,6 +88,12 @@ func bake_frame(theta: float, elev_deg: float) -> Image:
 				if q.x >= 0 and q.y >= 0 and q.x < f.fw and q.y < f.fh and img.get_pixelv(q).a > 0.0:
 					out.set_pixel(px, py, OUTLINE)
 					break
+	var inked := out.duplicate() as Image
+	for py in range(1, f.fh - 1): # a lone gap inside the figure would sparkle as it turns
+		for px in range(1, f.fw - 1):
+			if [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].all(
+					func(d: Vector2i) -> bool: return (inked.get_pixelv(Vector2i(px, py) + d).a > 0.0) == (d != Vector2i.ZERO)):
+				out.set_pixel(px, py, OUTLINE)
 	if shadow: # baked in, so an object stays a single draw
 		for py in f.fh:
 			for px in f.fw:

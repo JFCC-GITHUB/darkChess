@@ -8,7 +8,8 @@ const RANKS := ["general", "advisor", "elephant", "chariot", "horse", "cannon", 
 const TEAM := {
 	"red": ["c23840", "7a1d28", "f2e3d0", "f0c39a", "f2c230", "aab4bd", "14141f", "ffffff", "7a4a2a", "8a5636"],
 	"black": ["39405e", "1e2236", "8fd0ff", "f0c39a", "cfd6ea", "8d99ab", "0c0c14", "ffffff", "5a3a2a", "4a4258"],
-	"green": ["2f8a4c", "17492c", "f4efc2", "f0c39a", "e0b84a", "a3b4a8", "0c1410", "ffffff", "6a4a28", "6e5a34"],
+	# Lighter than the other two, so that red and green stay apart for a colour-blind player.
+	"green": ["6cc862", "2f8a4c", "f4efc2", "f0c39a", "e0b84a", "a3b4a8", "0c1410", "ffffff", "6a4a28", "6e5a34"],
 }
 const PROPS := ["gate", "willow", "pine", "bamboo"] # scenery never turns
 const MOVING := ["banner_red", "banner_black", "banner_green", "brazier"] # scenery with a second and third frame
@@ -72,7 +73,7 @@ static func fighter(rank: String, side: String, pose: int) -> StackModel:
 	var c: Array = TEAM[side]
 	match rank:
 		"general": return _general(c, pose)
-		"advisor": return _advisor(c)
+		"advisor": return _advisor(c, pose)
 		"elephant": return _elephant(c, pose)
 		"chariot": return _chariot(c, pose)
 		"horse": return _horse(c, pose)
@@ -99,14 +100,17 @@ static func _general(c: Array, p: int) -> StackModel:
 		m.box(7 - t * 13 / 18, 8 - t * 13 / 18, -7, -6, 27 - t, 28 - t, 6 if t > 4 else 5)
 	return m
 
-static func _advisor(c: Array) -> StackModel:
+static func _advisor(c: Array, p: int) -> StackModel:
 	var m := _model(15, 13, 37, c)
 	for z in 18:                               # robe, narrowing upwards
 		var r := 5 - z / 6
-		m.round_box(-r - 1, r + 1, -r, r, z, z, 5 if z < 2 else 1)
+		var sway := p if z < 7 else 0          # the hem swings, a shoe shows under it
+		m.round_box(-r - 1 + sway, r + 1 + sway, -r, r, z, z, 5 if z < 2 else 1)
+	if p != 0:
+		m.box(p * 2, p * 3, 6, 6, 0, 1, 7)
 	m.box(0, 0, 3, 5, 2, 15, 5)
 	for s: int in [-1, 1]:
-		m.box(s * 4, s * 6, 0, 2, 9, 15, 2)
+		m.box(s * 4, s * 6, -s * p, 2 - s * p, 9, 15, 2)
 	_head(m, 4, 18)
 	_beard(m, 4, 18, 7, 7)
 	m.round_box(-5, 5, -5, 4, 24, 26, 2)       # silk headcloth with two ribbons
